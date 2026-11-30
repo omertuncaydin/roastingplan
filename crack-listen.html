@@ -212,7 +212,7 @@ body.st-live #tmpFold{order:0}
 .btwheelInner{display:inline-flex;padding:0 calc(50% - 18px)}
 .btwheelInner div{width:36px;flex:none;text-align:center;line-height:44px;font-size:17px;color:var(--muted);scroll-snap-align:center;font-variant-numeric:tabular-nums}
 .btwheelSel{position:absolute;top:0;bottom:0;left:calc(50% - 18px);width:36px;border-left:1px solid var(--accent);border-right:1px solid var(--accent);pointer-events:none}
-.btwheelSel:after{content:'\00b0C';position:absolute;right:3px;top:1px;font-size:9px;color:var(--muted)}
+.btwheelSel:after{content:'\00b0 C';position:absolute;right:3px;top:1px;font-size:9px;color:var(--muted)}
 #btStrip.due .btwheel{animation:tmpPulse 1.2s infinite}
 #modalBox.wide{max-width:780px!important}
 #hdr .hpill{max-width:calc(7ch + 26px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -271,6 +271,77 @@ body.hdrmini #clWave{width:24px;height:17px}
 #btRor{flex:none;min-width:78px;text-align:right;font-size:13px;color:var(--gold);font-variant-numeric:tabular-nums;font-weight:700}
 body.st-setup #btn{display:none}
 .row>.card .lbl{min-height:2.4em;line-height:1.2;display:flex;align-items:flex-end;justify-content:center}
+/* v11-30a S CURVE FULL SCREEN (his order 2026-11-30, his mockup pick): on a tablet the temperature strip takes the whole
+   screen, and the bell of first crack stands behind the curve on the same clock (his "merge the 2 graphs").
+   The small card and every phone screen are untouched; the view exists only while body.scf-on. */
+body.st-live.hdrmini .brandFull{display:none}   /* wide screens show the header in live: the compact brand alone, not both */
+#scfGo{display:none}
+@media (min-width:700px) and (min-height:600px){
+  #tmpFold>summary{position:relative}
+  #scfGo{display:inline-flex;position:absolute;right:0;top:-5px;align-items:center;gap:6px;width:auto;border-color:var(--accent);color:var(--accent);padding:6px 12px;font-size:12px;text-transform:none;letter-spacing:0;cursor:pointer}
+}
+/* a tablet in landscape gets the wide grid: the temperature strip takes the top of the left column, as on a phone (it used to land under the dials, below the screen) */
+@media (min-width:900px) and (any-pointer:coarse){
+  body.st-live .wrap{grid-template-areas:"hdr hdr" "tmp gauge" "tl gauge" "tl gain" "tl sample" "tl btn" "stats err" "tune tune" "log log"}
+  body.st-live #tmpFold{grid-area:tmp}
+}
+#scf{display:none;position:fixed;inset:0;z-index:50;background:var(--bg);color:var(--ink);flex-direction:column;gap:10px;
+  padding:calc(12px + env(safe-area-inset-top,0px)) calc(18px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(18px + env(safe-area-inset-left,0px));
+  -webkit-user-select:none;user-select:none;touch-action:manipulation;overscroll-behavior:contain}
+body.scf-on #scf{display:flex}
+body.scf-on{overflow:hidden}
+body.scf-on #toastMsg{bottom:108px!important}   /* the page's toasts stand above the wheel, not on it */
+#a0Banner[style*="block"]~#scf,#tgtBanner[style*="block"]~#scf,#rcBanner[style*="block"]~#scf{padding-top:calc(58px + env(safe-area-inset-top,0px))}   /* a banner of the page (A0, target, recipe) lies over the top of the screen: the view makes room under it, so it never covers Drop */
+.scf-top{display:flex;align-items:center;gap:14px;min-height:64px}
+.scf-x{flex:none;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.scf-who{min-width:0;flex:0 1 auto}
+.scf-name{font-size:22px;font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scf-sub{font-size:13px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scf-chips{display:flex;gap:8px;margin-left:10px}
+.scf-chips .kkTile{flex:none;min-width:94px;padding:7px 12px 6px}
+.scf-chips .kkV{font-size:24px;line-height:1.1;white-space:nowrap}
+.scf-chips .kkK{margin-top:1px;white-space:nowrap}
+.scf-clock{margin-left:auto;font:800 46px/1 ui-monospace,Menlo,monospace;color:var(--gold);letter-spacing:-.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scf-act{flex:none;width:auto;height:56px;min-width:140px;padding:0 26px;border:none;border-radius:16px;background:var(--warn);color:#fff;font-size:20px;font-weight:800;letter-spacing:.02em;cursor:pointer;margin-left:6px;white-space:nowrap}
+#scf.is-setup .scf-act{background:var(--accent2);font-size:17px}
+#scf.is-done .scf-act{display:none}
+.scf-act.due{animation:micPulse 1.2s infinite}
+.scf-chart{flex:1;min-height:0;position:relative;background:var(--panel);border-radius:16px;overflow:hidden}
+.scf-chart canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scf-key{position:absolute;left:20px;right:20px;top:13px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:12px;color:var(--muted);letter-spacing:.3px;white-space:nowrap}
+.scf-key .lbl{margin:0 8px 0 0}
+.scf-chart.can-zoom .scf-key{right:168px}
+.scf-zoom{position:absolute;right:14px;top:7px;z-index:1;display:inline-flex;align-items:center;gap:7px;width:auto;min-height:32px;border-color:var(--gold);color:var(--gold);background:var(--panel);padding:6px 14px;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.scf-key i{display:inline-block;width:18px;height:0;border-top:3px solid var(--ink);vertical-align:middle;margin-right:6px}
+.scf-key i.r{border-top-color:rgba(230,193,75,.85)}
+.scf-key i.p{border-top:2px dashed rgba(243,237,228,.45)}
+.scf-key i.b{width:26px;height:10px;border:none;border-radius:3px 3px 0 0;background:linear-gradient(90deg,#ead3a2,#dab06f 20%,#a96f39 55%,#6f4a2b)}
+.scf-bot{display:flex;align-items:center;gap:14px}
+#scf.is-done .scf-bot .scf-wheel,#scf.is-done #btOk{display:none}
+.scf-read{flex:none;min-width:112px}
+.scf-read b{display:block;font-size:34px;font-weight:800;line-height:1.05;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
+.scf-read span{display:block;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-top:3px;white-space:nowrap}
+.scf-read.ror b{font-size:26px}
+.scf-wheel{flex:1;min-width:0}
+#scf .btwheelWrap{height:64px}
+#scf .btwheel{height:64px;border-radius:16px}
+#scf.due .btwheel{animation:tmpPulse 1.2s infinite}
+#scf .btwheelInner{padding:0 calc(50% - 28px)}
+#scf .btwheelInner div{width:56px;line-height:64px;font-size:26px}
+#scf .btwheelSel{left:calc(50% - 28px);width:56px}
+#scf .btwheelSel:after{font-size:12px;right:5px;top:4px}
+#scf #btOk{width:auto;height:64px;min-width:112px;font-size:30px;border-radius:16px}
+#scf.is-setup #btOk{font-size:19px}
+#scf #sampleBtn{display:none;position:static;flex:none;width:auto;height:64px;padding:0 20px;border-radius:16px;box-shadow:none;font-size:16px;white-space:nowrap;order:0;margin-right:6px}
+#scf.is-live #sampleBtn{display:flex}
+@media (orientation:portrait){
+  .scf-top{flex-wrap:wrap;row-gap:10px}
+  .scf-chips{order:3;flex-basis:100%;margin-left:0}
+  .scf-chips .kkTile{flex:1}
+  .scf-bot{flex-wrap:wrap;row-gap:12px}
+  #scf.is-live .scf-read:first-of-type{margin-left:auto}
+  #scf.is-live .scf-wheel{flex-basis:calc(100% - 126px)}
+}
 </style>
 </head>
 <body>
@@ -308,7 +379,7 @@ body.st-setup #btn{display:none}
   </div>
 
   <details class="fold" id="tmpFold" open>
-  <summary>temperature &#183; charge &amp; S curve <span id="tmpFoldLast" style="color:var(--gold);font-weight:700;margin-left:6px"></span></summary>
+  <summary>temperature &#183; charge &amp; S curve <span id="tmpFoldLast" style="color:var(--gold);font-weight:700;margin-left:6px"></span><button type="button" class="hpill" id="scfGo" onclick="event.preventDefault();event.stopPropagation();scfOpen()"><svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Full screen</button></summary>
   <div id="chargeBox">
   <div id="eqStrip" style="margin:12px 0 2px;text-align:center">
     <div id="eqPills" style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"></div>
@@ -578,6 +649,30 @@ body.st-setup #btn{display:none}
   </details>
 
 
+  <!-- v11-30a S CURVE FULL SCREEN: opened by "Full screen" on the temperature strip (scfOpen). The wheel, its button and the sample button are the page's own, moved in while the view is open. -->
+  <div id="scf" role="dialog" aria-label="S curve, full screen">
+    <div class="scf-top">
+      <button type="button" class="scf-x" id="scfX" onclick="scfClose()" aria-label="Close full screen">&#10005;</button>
+      <div class="scf-who"><div class="scf-name" id="scfName"></div><div class="scf-sub" id="scfSub"></div></div>
+      <div class="scf-chips">
+        <div class="kkTile"><div class="kkV" id="scfStage">&#8212;</div><div class="kkK">STAGE</div></div>
+        <div class="kkTile"><div class="kkV" id="scfDev">&#8212;</div><div class="kkK" id="scfDevK">DEV</div></div>
+        <div class="kkTile"><div class="kkV kkHollow" id="scfCr">0</div><div class="kkK">CRACKS</div></div>
+        <div class="kkTile"><div class="kkV" id="scfFc">&#8212;</div><div class="kkK">FORECAST</div></div>
+      </div>
+      <div class="scf-clock" id="scfClock"></div>
+      <button type="button" class="scf-act" id="scfAct" onclick="scfAct()"></button>
+    </div>
+    <div class="scf-chart" id="scfChart"><canvas id="scfG"></canvas>
+      <button type="button" class="hpill scf-zoom" id="scfZoom" onclick="scfZoom()" style="display:none"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.6" cy="6.6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.2 10.2 14.5 14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="scfZoomT"></span></button>
+      <div class="scf-key" id="scfKey"><span class="lbl">temperature &#183; S curve</span><span><i></i>bean temp &#176;C</span><span><i class="r"></i>RoR &#176;/dk</span><span><i class="p"></i>where it is heading</span><span><i class="b"></i>Acoustic Based Roasting</span></div>
+    </div>
+    <div class="scf-bot" id="scfBot">
+      <div class="scf-read"><b id="scfBt">&#8212;</b><span id="scfBtK"></span></div>
+      <div class="scf-read ror"><b id="scfRor">&#8212;</b><span>RoR</span></div>
+      <div class="scf-wheel" id="scfWheel"></div>
+    </div>
+  </div>
   <div id="modal" onclick="if(event.target===this)this.style.display='none'" style="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;display:none;align-items:center;justify-content:center;padding:20px"><div class="card" id="modalBox" style="max-width:420px;width:100%;margin:0;max-height:86vh;overflow-y:auto;-webkit-overflow-scrolling:touch"></div></div>
 </div>
 
@@ -592,6 +687,7 @@ let A0PHASE='', A0T=0, A0PULLED=false, BEEPUNTIL=0;
 let TGTPHASE='', TGTT=0, STATUSBASE='', CUEON=false;
 let RCPHASE='', RCT=0;   // recipe drop-stage machine (Omer 2026-07-27): recipe FIXED, tagger only announces arrival   // target-drop machine for ROUTINE (mapped) roasts: ''=idle, pre=within 4 Agtron of target, alarm=target reached, done=resolved   // A0-pull machine: ''=idle, pre=first cracks heard, alarm=A0 confirmed, done=resolved; BEEPUNTIL mutes the guard while we beep
 let TEMPS=[], INPUTS=null, INPUTSOK=false, CHGT0=null, PREROLL=null;
+let SCF=false, SCFPH=[], SCFFS=false, SCFZ=false, LASTBELL=null;   // v11-30a: full-screen S curve open, its moved nodes, a full screen it asked for, zoomed into first crack; the bell drawTimeline built last
 let BCLIVE=null, cracks=[], crackSeq=0, startT=0, peakGain=0, LASTPROJ=null, STOPPROJ=null, PASTPEAK=false, ENGINE={}, STOPT=null, PHASE=0, STOPBORROWED=false, PHPEAK=0, PHPEAKT=0, PHREV=0;
 let LANG=localStorage.getItem('bsLang')||'en';   // declared at the very top: eval-order safe (v07e lesson)
 let proc=null, wav={chunks:[],len:0,sr:48000}, rows=[], wakeLock=null;
@@ -1277,12 +1373,12 @@ function inputsGo(){ try{
   $('modal').style.display='none';
 }catch(e){}
   try{ renderEqStrip(); renderSum(); btAim(); }catch(e){} }
-const BT_MIN=60, BT_MAX=260, BT_CW=36;
+const BT_MIN=60, BT_MAX=260; let BT_CW=36;   // v11-30a: the full-screen view widens the wheel (scfOpen/scfClose)
 let TPIDX=99; const TPROMPTS=[18,38,58,100,140,178];
 function btBuild(){ const inn=$('btWheelInner'); if(!inn||inn.childElementCount) return; let h=''; for(let v=BT_MIN;v<=BT_MAX;v++) h+='<div>'+v+'</div>'; inn.innerHTML=h; btSet(200); }
 function btSet(v){ const wh=$('btWheel'); if(!wh) return; const cv=Math.max(BT_MIN,Math.min(BT_MAX,Math.round(v))); wh.scrollLeft=(cv-BT_MIN)*BT_CW; }
 function btVal(){ const wh=$('btWheel'); if(!wh) return NaN; return Math.max(BT_MIN,Math.min(BT_MAX,BT_MIN+Math.round(wh.scrollLeft/BT_CW))); }
-function btDue(on){ const st=$('btStrip'); if(st) st.classList.toggle('due',!!on); }
+function btDue(on){ const st=$('btStrip'); if(st) st.classList.toggle('due',!!on); const sf=$('scf'); if(sf) sf.classList.toggle('due',!!on); }
 function btAim(){ try{ if(running||CHGT0) return;
   const eq=localStorage.getItem('bsEquip')||(($('mEquip')&&$('mEquip').value)||'');
   const k=rcKey(); let li={}; try{ li=(JSON.parse(localStorage.getItem('bsInputs')||'{}'))[k]||{}; }catch(e){}
@@ -1379,7 +1475,7 @@ function tmpSeed(){ TPIDX=0;
   else{ TEMPS=[]; try{ const c0=parseFloat(($('mChgT')&&$('mChgT').value)||(INPUTS&&INPUTS.chg)||''); if(isFinite(c0)&&c0>0){ TEMPS.push({t:0,c:c0}); btSet(c0); } }catch(e){} }
   btDue(false); tmpDraw(); }
 function tmpRoR(arr){ arr=arr||TEMPS; const r=[]; for(let i=1;i<arr.length;i++){ const dt=(arr[i].t-arr[i-1].t)/60; if(dt>0.05) r.push({t:arr[i].t,v:(arr[i].c-arr[i-1].c)/dt}); } return r; }
-function tmpDraw(){ try{ const cv=$('tmpG'); if(!cv) return; const x=cv.getContext('2d'), W=cv.width, H=cv.height;
+function tmpDraw(){ scfTick(); try{ const cv=$('tmpG'); if(!cv) return; const x=cv.getContext('2d'), W=cv.width, H=cv.height;
   x.clearRect(0,0,W,H);
   const lastEl=$('tmpLast'), rorEl=$('btRor');
   const ARR=(!running&&PREROLL&&PREROLL.length)?PREROLL:TEMPS;
@@ -1467,6 +1563,187 @@ setInterval(function(){ try{ if(!WCON||running) return;
   WCHB9++; if(WCHB9%10===0){ WCCHGPUB=null; btAim(); }   // re-arms the prep cast with identical data: freshness IS the message
 }catch(e){} },2000);
 setTimeout(function(){ try{ document.body.classList.add('hdrmini'); }catch(e){} },3000);   // the logo greets for 3 seconds, then steps aside (his order)
+// ---- v11-30a S CURVE FULL SCREEN (his order 2026-11-30; mockup approved the same day) ----
+// The temperature strip on the whole screen of a tablet: the curve from TEMPS, drawn in device pixels by the rules of
+// tmpDraw (same time axis, same eased descent into the turnaround, same RoR, same dashed projection), and behind it
+// the bell of first crack ON THE SAME CLOCK (his "merge the 2 graphs"): LASTBELL is the smoothed bell drawTimeline
+// builds, LASTSTAGES the stages it has earned. A zone and a dot per earned stage, nothing invented past now or past
+// the drop. The wheel, its button and the sample button are the page's own nodes, moved in and put back on close.
+const SCF_TONE={A0:'#ead3a2',A1:'#dab06f',B0:'#c98f4e',B1:'#a96f39',C0:'#8a5a30',C1:'#6f4a2b'};   // darker as the roast progresses (his word on the first picture, 2026-11-30)
+function scfMode(){ return running?'live':(document.body.classList.contains('st-done')?'done':'setup'); }
+function scfTick(){ if(!SCF) return; try{ scfSync(); scfDraw(); }catch(e){ try{ if(document.body.classList.contains('admin')) toast('S curve: '+(e.message||e)); }catch(_){} } }   // a drawing fault never stops the roast; the admin gets to see it
+function scfAct(){ try{ toggle(); }catch(e){} scfTick(); }   // the page's own switch: Start listening, or Drop
+function scfZoom(){ SCFZ=!SCFZ; scfTick(); }   // the whole roast, or both curves zoomed into first crack
+function scfOpen(){ try{ if(SCF) return; const root=$('scf'); if(!root) return;
+  const val=btVal(); SCFPH=[];
+  const put=function(node,into,first){ if(!node||!into) return; const ph=document.createComment('scf'); node.parentNode.insertBefore(ph,node); SCFPH.push([ph,node]);
+    if(first) into.insertBefore(node,into.firstChild); else into.appendChild(node); };
+  put(document.querySelector('#btStrip .btwheelWrap'),$('scfWheel'));
+  put($('btOk'),$('scfBot'));
+  put($('sampleBtn'),$('scfBot'),true);
+  SCF=true; BT_CW=56; document.body.classList.add('scf-on');
+  if(isFinite(val)) btSet(val);   // same degree under the marker, on the wider wheel
+  scfTick();
+  // In a browser tab the device is asked for full screen (a tablet's Safari grants it, a phone's does not);
+  // from the Home Screen the app already has the whole screen. A refusal changes nothing: the view still covers the page.
+  try{ const sa=(('standalone' in navigator)&&navigator.standalone)||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+    const el=document.documentElement, rq=el.requestFullscreen||el.webkitRequestFullscreen;
+    if(!sa&&rq&&!(document.fullscreenElement||document.webkitFullscreenElement)){ SCFFS=true; const p9=rq.call(el); if(p9&&p9.catch) p9.catch(function(){ SCFFS=false; }); } }catch(e9){ SCFFS=false; }
+}catch(e){} }
+function scfClose(){ try{ if(!SCF) return;
+  const val=btVal();
+  for(let i=SCFPH.length-1;i>=0;i--){ const ph=SCFPH[i][0], node=SCFPH[i][1]; if(ph.parentNode) ph.parentNode.replaceChild(node,ph); }
+  SCFPH=[]; SCF=false; BT_CW=36; document.body.classList.remove('scf-on');
+  if(isFinite(val)) btSet(val);
+  try{ if(SCFFS&&(document.fullscreenElement||document.webkitFullscreenElement)){ const ex=document.exitFullscreen||document.webkitExitFullscreen; if(ex) ex.call(document); } }catch(e9){}
+  SCFFS=false; tmpDraw();
+}catch(e){} }
+function scfSync(){ if(!SCF) return; const root=$('scf'); if(!root) return;
+  const mode=scfMode(), tr=(LANG==='tr');
+  root.classList.toggle('is-live',mode==='live'); root.classList.toggle('is-done',mode==='done'); root.classList.toggle('is-setup',mode==='setup');
+  try{ root.classList.toggle('due',$('btStrip').classList.contains('due')); }catch(e9){}
+  // the coffee, the machine and the batch
+  const nm=(cName.value||'').trim();
+  $('scfName').textContent=nm||tt('name the coffee');
+  let sub=''; try{ const eq=localStorage.getItem('bsEquip')||''; let byEq={}; try{ byEq=JSON.parse(localStorage.getItem('bsBatchByEq')||'{}'); }catch(e9){}
+    const b=byEq[eq]||''; sub=eq+(b?((eq?' · ':'')+b+'g'):''); const pl=($('kkPill')&&mode==='live')?($('kkPill').textContent||'').trim():''; if(pl) sub+=(sub?' · ':'')+pl; }catch(e9){}
+  $('scfSub').textContent=sub;
+  // what the listener says: the same sources as the cockpit
+  const v=valid(); let stg='', dev=null, fc=null, a0=null;
+  try{ if(v.length){ a0=effA0(v); if(!isFinite(a0)) a0=null; } }catch(e9){}
+  if(mode==='live'){ stg=stgLabel()||''; if(a0!=null) dev=Math.max(0,(performance.now()-startT)/1000-a0); fc=LASTPROJ; }
+  else if(mode==='done'){ const ls=(LASTSTAGES||[]).filter(function(s9){ return RC_LADDER.indexOf(s9[0])>=0; });
+    if(ls.length){ const ri=RC_LADDER.indexOf(ls[ls.length-1][0]); stg=RC_LADDER[Math.max(ri,Math.min(STGFLOOR,4))]; }
+    if(a0!=null&&STOPT!=null) dev=Math.max(0,STOPT-a0); fc=(STOPPROJ!=null)?STOPPROJ:LASTPROJ; }
+  let dv=null; try{ const k=rcKey(), m9=calMap(); let e9=m9[k]; if(!e9){ const b9=(beanOf(k)||'').toLowerCase(); e9=m9[b9]||m9[(codeName(b9)||'').toLowerCase()]; } if(e9&&isFinite(e9.devSpan)) dv=e9.devSpan; }catch(e9){}
+  $('scfStage').textContent=stg||'—';
+  $('scfDev').textContent=(dev!=null)?fmtT(dev):'—';
+  $('scfDevK').textContent='DEV'+(dv?(' / '+fmtT(dv)):'');
+  $('scfCr').textContent=String(v.length);
+  $('scfFc').textContent=(fc!=null)?('≈'+fc+'A'):'—';
+  // the clock: the roast's own (charge or listen), frozen at the drop
+  let ck=''; if(mode==='live') ck=fmtT((performance.now()-startT)/1000); else if(mode==='done'){ if(STOPT!=null) ck=fmtT(STOPT); } else if(CHGT0) ck=fmtT((performance.now()-CHGT0)/1000);
+  $('scfClock').textContent=ck;
+  const act=$('scfAct'); act.textContent=(mode==='live')?tt('Drop'):tt('Start listening');
+  const zb=$('scfZoom'), canZoom=!!(LASTBELL&&LASTSTAGES&&LASTSTAGES.length&&LASTSTAGES[0][0]==='A0'&&mode!=='setup'); if(!canZoom) SCFZ=false;
+  if(zb){ zb.style.display=canZoom?'':'none'; $('scfZoomT').textContent=SCFZ?tt('Whole roast'):tt('First crack'); $('scfChart').classList.toggle('can-zoom',canZoom); }
+  try{ const mb=document.querySelector('.micBtn'); act.classList.toggle('due',mode==='setup'&&!!mb&&mb.classList.contains('due')); }catch(e9){}
+  // the last entry and RoR, as the strip says them
+  const ARR=(!running&&PREROLL&&PREROLL.length)?PREROLL:TEMPS;
+  if(ARR.length){ const last=ARR[ARR.length-1]; let ti=0; for(let i=1;i<ARR.length;i++) if(ARR[i].c<ARR[ti].c) ti=i;
+    const ror=tmpRoR(ti>0?ARR.slice(ti):ARR), lr=ror.length?ror[ror.length-1].v:null;
+    $('scfBt').textContent=Math.round(last.c)+'°C'; $('scfBtK').textContent=tt('last entry')+' · '+fmtT(last.t);
+    $('scfRor').textContent=(lr!=null)?((lr>=0?'+':'')+lr.toFixed(1)+'°/dk'):'—'; }
+  else{ $('scfBt').textContent='—'; $('scfBtK').textContent=tt('last entry'); $('scfRor').textContent='—'; }
+}
+function scfDraw(){ if(!SCF) return null; const box=$('scfChart'), cv=$('scfG'); if(!box||!cv) return null;
+  const dpr=window.devicePixelRatio||1, bb=box.getBoundingClientRect(), W=Math.round(bb.width), H=Math.round(bb.height); if(W<120||H<120) return null;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
+  const x=cv.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,W,H);
+  const FONT='-apple-system,Segoe UI,Roboto,sans-serif', mode=scfMode();
+  const ARR=(!running&&PREROLL&&PREROLL.length)?PREROLL:TEMPS;
+  let tShow=null; if(running) tShow=(performance.now()-startT)/1000; else if(CHGT0) tShow=(performance.now()-CHGT0)/1000;
+  const tEnd=running?tShow:((mode==='done'&&STOPT!=null)?STOPT:null);   // where the roast stands on the clock: now, or the drop
+  const stg=(LASTSTAGES||[]).filter(function(s9){ return s9&&isFinite(s9[1]); }), bell=LASTBELL;
+  const hasBell=!!(bell&&bell.sm&&bell.sm.length&&stg.length&&stg[0][0]==='A0'&&(running||mode==='done'));
+  const key=$('scfKey'), L=58, R=54, T=Math.max(44,(key?key.offsetTop+key.offsetHeight:30)+14), B=62;
+  if(!ARR.length&&!hasBell){ x.fillStyle='#7a6a5a'; x.font='17px '+FONT; x.textAlign='center'; x.textBaseline='middle';
+    x.fillText(LANG==='tr'?'çarkı çevir, Charge ile süre başlasın; S eğrisi kendini çizer':'spin the wheel, Charge starts the clock; the S curve draws itself',W/2,H/2); x.textAlign='left'; x.textBaseline='alphabetic'; return {W:W,H:H,empty:true}; }
+  // scales: the time axis of tmpDraw (room ahead while a roast runs); degrees rounded out to whole twenties
+  let ti=0; for(let i=1;i<ARR.length;i++) if(ARR[i].c<ARR[ti].c) ti=i;
+  const lastP=ARR.length?ARR[ARR.length-1]:null, ror=ARR.length?tmpRoR(ti>0?ARR.slice(ti):ARR):[];
+  const horizon=(running&&ARR.length>=3)?185:8;
+  let tMin=0, tMax=Math.max(60,(lastP?lastP.t:0)+horizon,(tShow||0)+5); if(tEnd!=null) tMax=Math.max(tMax,tEnd+5);
+  const zoom=SCFZ&&hasBell;   // both curves zoomed into first crack: from a minute before A0, with room after now
+  if(zoom){ const a9=stg[0][1]; tMin=Math.max(0,a9-60); tMax=(mode==='done')?Math.max(a9+75,(tEnd!=null?tEnd:a9)+12):Math.max(a9+180,(tEnd!=null?tEnd:a9)+30); }
+  // degrees: the room tmpDraw leaves (6 below, 22 above), rounded out to the grid; a zoom reads the stretch it shows
+  const bt=function(t){ if(!ARR.length) return null; if(t<=ARR[0].t) return ARR[0].c; for(let i=1;i<ARR.length;i++){ if(t<=ARR[i].t){ const a=ARR[i-1], b=ARR[i]; return a.c+(b.c-a.c)*((t-a.t)/Math.max(1e-6,b.t-a.t)); } } return ARR[ARR.length-1].c; };
+  let cs=ARR.map(function(p){ return p.c; }); if(zoom&&ARR.length){ cs=ARR.filter(function(p){ return p.t>=tMin&&p.t<=tMax; }).map(function(p){ return p.c; }); cs.push(bt(tMin)); cs.push(bt(Math.min(tMax,lastP.t))); }
+  const lo9=(cs.length?Math.min.apply(null,cs):72)-6, hi9=(cs.length?Math.max.apply(null,cs):192)+22, cStep=(hi9-lo9>90)?20:10;
+  const cMin=Math.floor(lo9/cStep)*cStep, cMax=Math.ceil(hi9/cStep)*cStep;
+  const PH=H-B-T, X=function(t){ return L+(W-L-R)*((t-tMin)/(tMax-tMin)); }, Y=function(c){ return H-B-PH*((c-cMin)/Math.max(1,cMax-cMin)); };
+  const said={W:W,H:H,px:cv.width,zoom:zoom,tMin:tMin,tMax:tMax,cMin:cMin,cMax:cMax,plot:[L,T,W-R,H-B],temps:ARR.length,bell:null,heading:false};   // what this pass drew
+  const YR=function(v9){ return H-B-PH*((Math.max(-5,Math.min(30,v9))+5)/35); };
+  x.font='13px '+FONT; x.textBaseline='middle'; x.lineWidth=1;
+  for(let c=cMin;c<=cMax;c+=cStep){ const py=Math.round(Y(c))+.5; x.strokeStyle=(c===cMin)?'#3a2f26':'rgba(58,47,38,.75)'; x.beginPath(); x.moveTo(L,py); x.lineTo(W-R,py); x.stroke();
+    x.fillStyle='#a8998a'; x.textAlign='right'; x.fillText(c+'°',L-10,Y(c)); }
+  [0,10,20,30].forEach(function(v9){ x.fillStyle='rgba(230,193,75,.7)'; x.textAlign='left'; x.fillText(String(v9),W-R+10,YR(v9)); });
+  x.textBaseline='alphabetic';
+  const tSpan=tMax-tMin, tStep=(tSpan<=150)?15:((tSpan<=480)?30:60), perLabel=(W-L-R)*(tStep/tSpan), lEvery=Math.max(1,Math.ceil(46/perLabel));
+  for(let k=Math.ceil(tMin/tStep);k*tStep<=tMax;k++){ const tt9=k*tStep, px=Math.round(X(tt9))+.5; x.strokeStyle='rgba(58,47,38,.5)'; x.beginPath(); x.moveTo(px,T); x.lineTo(px,H-B); x.stroke();
+    if(k%lEvery===0){ x.fillStyle='#a8998a'; x.textAlign='center'; x.fillText(fmtT(tt9),px,H-B+21); } }
+  x.save(); x.beginPath(); x.rect(L-6,T-10,W-L-R+12,PH+19); x.clip();   // a zoom cuts the curves at the edges of the chart
+  // ---- the bell of first crack, behind the curve, on the same clock
+  if(hasBell){ const a0=stg[0][1], dropE=stg.filter(function(s9){ return s9[0]==='DROP'; })[0], lad=stg.filter(function(s9){ return SCF_TONE[s9[0]]; });
+    const hasC1=lad.length&&lad[lad.length-1][0]==='C1';
+    // The engine smooths over the whole window, future bins included, so its bell sags before the edge of time and fakes a decline.
+    // Here each bin is weighed by the part of the same kernel that lies in lived time (to now, or to the drop): same data, no invented fall.
+    const nB=bell.sm.length, sg=bell.sig||1.2, eB=(tEnd!=null)?Math.max(0,Math.min(nB-1,Math.floor((Math.min(tEnd,bell.t0+nB*bell.bin-0.01)-bell.t0)/bell.bin))):nB-1;
+    const dv=bell.sm.map(function(v9,i){ if(i>eB) return 0; let full=0,obs=0; for(let j=0;j<nB;j++){ const w9=Math.exp(-0.5*((j-i)/sg)*((j-i)/sg)); full+=w9; if(j<=eB) obs+=w9; } return obs>0?(v9||0)*full/obs:(v9||0); });
+    const smAt=function(i){ return dv[Math.max(0,Math.min(eB,i))]||0; };
+    let tR=Math.min((tEnd!=null)?tEnd:(bell.t0+bell.sm.length*bell.bin),bell.t0+(eB+1)*bell.bin);   // never past now, never past the drop: no invented silence
+    const val=function(t){ const f=(t-bell.t0)/bell.bin-0.5, i=Math.floor(f), u=f-i, p0=smAt(i-1), p1=smAt(i), p2=smAt(i+1), p3=smAt(i+2);   // a smooth line THROUGH the engine's bin values (Catmull-Rom): no corners, no value moved
+      return Math.max(0,0.5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u*u*u)); };
+    if(tR>a0){ const pts=[[a0,0]], step=Math.max(0.5,(tR-a0)/Math.max(24,Math.round((X(tR)-X(a0))/3)));
+      for(let t=a0+Math.min(step,bell.bin*0.5);t<tR;t+=step) pts.push([t,val(t)]); pts.push([tR,val(tR)]);
+      let pk=0; pts.forEach(function(p){ if(p[1]>pk) pk=p[1]; }); pk=pk||1;
+      if(hasC1){ const tC=lad[lad.length-1][1]; let cut=pts.length; for(let j=0;j<pts.length;j++){ if(pts[j][0]>tC&&pts[j][1]<0.004*pk){ cut=j+1; pts[j][1]=0; break; } } pts.length=cut; tR=pts[pts.length-1][0]; }   // an earned C1: the witnessed silence lets the bell come down to the floor after the last pop
+      const BH=PH*0.6, base=H-B, YB=function(v9){ return base-BH*(v9/pk); };
+      said.bell={from:a0,to:tR,top:base-BH,edge:pts[pts.length-1][1]/pk,stages:[],dots:[],labels:[],drop:(dropE&&mode==='done')?dropE[1]:null};
+      // one zone per earned stage, in the warm ramp; the newest zone runs to now (or to the drop)
+      for(let i=0;i<lad.length;i++){ const z0=Math.max(a0,lad[i][1]), z1=(i+1<lad.length)?lad[i+1][1]:tR; if(!(z1>z0)) continue;
+        const col=SCF_TONE[lad[i][0]], seg=[[z0,val(z0)]]; pts.forEach(function(p){ if(p[0]>z0&&p[0]<z1) seg.push(p); }); seg.push([z1,val(z1)]); if(z0<=a0) seg[0][1]=0;
+        let top=base; seg.forEach(function(p){ top=Math.min(top,YB(p[1])); });
+        const g=x.createLinearGradient(0,top,0,base); g.addColorStop(0,col); g.addColorStop(1,col+'9c');
+        x.globalAlpha=0.8; x.fillStyle=g; x.beginPath(); x.moveTo(X(z0)+1,base); seg.forEach(function(p,j){ x.lineTo(Math.max(X(z0)+1,Math.min(X(z1)-1,X(p[0]))),YB(p[1])); }); x.lineTo(X(z1)-1,base); x.closePath(); x.fill(); x.globalAlpha=1; }
+      // its edge
+      x.strokeStyle='rgba(236,213,168,.95)'; x.lineWidth=1.75; x.lineJoin='round'; x.beginPath(); pts.forEach(function(p,j){ j?x.lineTo(X(p[0]),YB(p[1])):x.moveTo(X(p[0]),YB(p[1])); }); x.stroke();
+      // the drop cuts the bell where the roast ended
+      if(dropE&&mode==='done'){ const px=Math.round(X(Math.min(dropE[1],tMax)))+.5; x.strokeStyle='#7fd7c4'; x.lineWidth=2; x.beginPath(); x.moveTo(px,T); x.lineTo(px,base); x.stroke();
+        const lb='DROP · '+fmtT(dropE[1]); x.font='700 13px '+FONT; const w9=x.measureText(lb).width+16, bx=Math.max(L,Math.min(W-R-w9,px+6));
+        x.fillStyle='#7fd7c4'; x.beginPath(); if(x.roundRect) x.roundRect(bx,T+8,w9,24,12); else x.rect(bx,T+8,w9,24); x.fill(); x.fillStyle='#10201c'; x.textAlign='center'; x.fillText(lb,bx+w9/2,T+25); x.textAlign='left'; }
+      // first crack on the curve: a line through the whole chart, with its time
+      { const px=Math.round(X(a0))+.5; x.setLineDash([4,6]); x.strokeStyle='rgba(230,193,75,.9)'; x.lineWidth=1.5; x.beginPath(); x.moveTo(px,T); x.lineTo(px,base); x.stroke(); x.setLineDash([]);
+        const lb='A0 · '+fmtT(a0); x.font='700 13px '+FONT; const w9=x.measureText(lb).width+16, bx=Math.max(L,px-w9-6);
+        x.fillStyle='#e6c14b'; x.beginPath(); if(x.roundRect) x.roundRect(bx,T+8,w9,24,12); else x.rect(bx,T+8,w9,24); x.fill(); x.fillStyle='#1a1408'; x.textAlign='center'; x.fillText(lb,bx+w9/2,T+25); x.textAlign='left'; }
+      // a dot where each stage was earned, and its name under the axis (neighbours closer than a label share one)
+      x.restore(); const groups=[]; lad.forEach(function(s9){ const t=Math.max(a0,Math.min(tR,s9[1])), px=X(t), py=(s9[0]==='A0')?base:YB(val(t));
+        if(px<L-1||px>W-R+1) return;
+        said.bell.stages.push(s9[0]); said.bell.dots.push([Math.round(px),Math.round(py)]);
+        x.strokeStyle='rgba(26,20,16,.9)'; x.lineWidth=2; x.beginPath(); x.moveTo(px,py); x.lineTo(px,base); x.stroke();
+        x.fillStyle='#241c16'; x.beginPath(); x.arc(px,py,8.5,0,7); x.fill(); x.fillStyle='#d9663f'; x.beginPath(); x.arc(px,py,6,0,7); x.fill();
+        const g9=groups[groups.length-1]; if(g9&&px-g9.x1<27){ g9.names.push(s9[0]); g9.x1=px; } else groups.push({names:[s9[0]],x0:px,x1:px}); });
+      x.font='800 14px '+FONT; x.textAlign='center'; const cur=lad.length?lad[lad.length-1][0]:''; let edge=-1e9;
+      groups.forEach(function(g9){ const lb=g9.names.join('·'), w9=x.measureText(lb).width; let cx=(g9.x0+g9.x1)/2; cx=Math.max(edge+w9/2+6,Math.max(L+w9/2,Math.min(W-R-w9/2+20,cx))); edge=cx+w9/2;
+        said.bell.labels.push(lb); x.fillStyle=(g9.names.indexOf(cur)>=0&&mode==='live')?'#e6c14b':'#ecd5a8'; x.fillText(lb,cx,H-B+44); });
+      x.textAlign='left'; x.save(); x.beginPath(); x.rect(L-6,T-10,W-L-R+12,PH+19); x.clip(); } }
+  // ---- where it is heading (dashed), from the trend of RoR, while the roast runs: as tmpDraw
+  if(running&&ARR.length>=3){ const pts=ARR.slice(ti), rr=[];
+    for(let i=1;i<pts.length;i++){ const dt=(pts[i].t-pts[i-1].t)/60; if(dt>0.05) rr.push({t:(pts[i].t+pts[i-1].t)/2, v:(pts[i].c-pts[i-1].c)/dt}); }
+    if(rr.length>=2){ let n=rr.length,sx=0,sy=0,sxx=0,sxy=0; rr.forEach(function(p){ sx+=p.t; sy+=p.v; sxx+=p.t*p.t; sxy+=p.t*p.v; });
+      const den=n*sxx-sx*sx;
+      if(Math.abs(den)>1e-6){ const b=(n*sxy-sx*sy)/den, a=(sy-b*sx)/n; let t=lastP.t, c=lastP.c;
+        x.setLineDash([7,7]); x.strokeStyle='rgba(243,237,228,0.45)'; x.lineWidth=2.5; x.beginPath(); x.moveTo(X(t),Y(c));
+        while(t<lastP.t+180){ t+=10; const r=Math.max(0,a+b*t); c+=r*10/60; if(c>BT_MAX||c>cMax) break; x.lineTo(X(t),Y(c)); }
+        x.stroke(); x.setLineDash([]); said.heading=true; } } }
+  if(!ARR.length){ x.restore(); return said; }
+  // ---- RoR, then the bean temperature; each over a dark edge so it stays clear where it crosses the bell
+  const line=function(path,col,wd){ x.lineJoin='round'; x.lineCap='round'; x.strokeStyle='rgba(26,20,16,.6)'; x.lineWidth=wd+3.5; x.beginPath(); path(); x.stroke(); x.strokeStyle=col; x.lineWidth=wd; x.beginPath(); path(); x.stroke(); x.lineCap='butt'; };
+  if(ror.length){ line(function(){ ror.forEach(function(p,i){ const px=X(p.t), py=YR(p.v); i?x.lineTo(px,py):x.moveTo(px,py); }); },'rgba(230,193,75,0.9)',2.5);
+    x.fillStyle='rgba(230,193,75,1)'; ror.forEach(function(p){ x.fillRect(X(p.t)-3,YR(p.v)-3,6,6); }); }
+  line(function(){ x.moveTo(X(ARR[0].t),Y(ARR[0].c));
+    for(let i=1;i<ARR.length;i++){ const a=ARR[i-1], b=ARR[i];
+      if(i<=ti&&b.c<a.c){ const e=(i===ti)?2:1.5; for(let s=1;s<=12;s++){ const u=s/12; x.lineTo(X(a.t+(b.t-a.t)*u),Y(b.c+(a.c-b.c)*Math.pow(1-u,e))); } }
+      else x.lineTo(X(b.t),Y(b.c)); } },'#f3ede4',3.5);
+  x.fillStyle='#f3ede4'; ARR.forEach(function(p){ x.beginPath(); x.arc(X(p.t),Y(p.c),5,0,7); x.fill(); });
+  x.restore();
+  // the turnaround, named once the curve has left it
+  if(ti>0&&ti<ARR.length-1&&ARR[ti].t>=tMin){ const p=ARR[ti]; x.font='13px '+FONT; x.fillStyle='#a8998a'; x.textAlign='left'; x.fillText('TP '+fmtT(p.t)+' · '+Math.round(p.c)+'°',X(p.t)+12,Y(p.c)+22); }
+  return said;
+}
+window.addEventListener('resize',function(){ scfTick(); });
+document.addEventListener('keydown',function(e){ try{ if(e.key==='Escape'&&SCF&&!(document.fullscreenElement||document.webkitFullscreenElement)){ const m9=$('modal'), u9=$('uniModal'); if((m9&&m9.style.display&&m9.style.display!=='none')||(u9&&u9.style.display&&u9.style.display!=='none')) return; scfClose(); } }catch(e9){} });
+['fullscreenchange','webkitfullscreenchange'].forEach(function(ev9){ document.addEventListener(ev9,function(){ try{ if(!(document.fullscreenElement||document.webkitFullscreenElement)) SCFFS=false; setTimeout(scfTick,60); }catch(e9){} }); });
 function a2hsClose(){ try{ localStorage.setItem('bsA2HS','1'); const el=$('a2hs'); if(el) el.style.display='none'; }catch(e){} }
 try{ const sa=(('standalone' in navigator)&&navigator.standalone)||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
   if(!sa&&localStorage.getItem('bsA2HS')!=='1'){ const el=$('a2hs'); if(el) el.style.display='flex'; } }catch(e){}   // deferred: cName is declared below this block (TDZ)
@@ -3256,7 +3533,7 @@ function kokpitDraw(){ try{
   $('kkMeta').textContent=ph;
 }catch(e9){} }
 setInterval(function(){ try{ if(running){ renderSum(); stgArcDraw(); kokpitDraw(); } }catch(e9){} },2000);
-const APPVER='v2026-08-25i';   // the chip derives from this (BETA · <tail>), so a bump touches ONE constant; the machine string stays clean for telemetry
+const APPVER='v2026-11-30a';   // the chip derives from this (BETA · <tail>), so a bump touches ONE constant; the machine string stays clean for telemetry
 try{ const vt9=document.querySelector('.vtag'); if(vt9){ vt9.textContent='BETA · '+APPVER.slice(6); vt9.title=APPVER; } }catch(e){}
 // ---- 1080x1920 dark-branded roast story card (Instagram story size) ----
 function makeStoryCard(){
@@ -3911,6 +4188,7 @@ function doImport(){
 }
 // ---- i18n: EN-first, TR selectable from the top. Static text via tree walk, dynamic via tt(). ----
 const EN2TR={
+'Full screen':'Tam ekran','STAGE':'EVRE','last entry':'son giriş','bean temp °C':'çekirdek sıcaklığı °C','where it is heading':'gidiş yönü','First crack':'İlk çatlak','Whole roast':'Tüm kavurma',
 'no charge · the clock starts at listen':'şarjsız · sayaç dinlemeyle başlar',
 'FORECAST':'ÖNGÖRÜ','CRACKS':'ÇATLAK',
 'temperature · charge & S curve':'sıcaklık · şarj ve S eğrisi','recipe target':'reçete hedefi',
@@ -3992,7 +4270,7 @@ function toggleLang(){ LANG=LANG==='tr'?'en':'tr'; localStorage.setItem('bsLang'
 window.addEventListener('error',e=>{ try{ if(document.body.classList.contains('admin')) toast('JS error: '+(e.message||'?')+' @'+(e.lineno||'?')); }catch(_){} });
 window.addEventListener('unhandledrejection',e=>{ try{ if(document.body.classList.contains('admin')) toast('Async error: '+((e.reason&&e.reason.message)||e.reason||'?')); }catch(_){} });
 if(new URLSearchParams(location.search).get('embed')==='1') document.documentElement.dataset.embed='1';
-function setState(n){ const b=document.body; b.classList.remove('st-setup','st-live','st-done'); b.classList.add(n); if(document.documentElement.dataset.embed) b.classList.add('embed'); }   // swap state WITHOUT clobbering admin/embed
+function setState(n){ const b=document.body; b.classList.remove('st-setup','st-live','st-done'); b.classList.add(n); if(document.documentElement.dataset.embed) b.classList.add('embed'); try{ scfTick(); }catch(e){} }   // swap state WITHOUT clobbering admin/embed
 setState('st-setup');
 setTimeout(updateGauge,0);   // initial gauge state on load
 setTimeout(applyLang,0);
@@ -4002,7 +4280,7 @@ const tl=$('tl'), tx=tl.getContext('2d');
 function drawTimeline(){
   tx.clearRect(0,0,tl.width,tl.height);
   const W=tl.width,H=tl.height, v=smaskValid();   // stage layer reads the pull-masked stream; detection untouched
-  if(!v.length){ tx.fillStyle='#8a7a68'; tx.font='18px -apple-system,sans-serif'; tx.fillText(running?tt('listening for first crack...'):tt('the DEV window draws itself from the first crack'), 14, 32); return; }
+  if(!v.length){ LASTBELL=null; tx.fillStyle='#8a7a68'; tx.font='18px -apple-system,sans-serif'; tx.fillText(running?tt('listening for first crack...'):tt('the DEV window draws itself from the first crack'), 14, 32); return; }
   // DEV window: auto-scale ladder, activity CENTERED. Snaps to standard sizes so
   // a 30s dev and a 2min dev each fill the frame, and same-class roasts stay comparable.
   const first=v[0].t, last=v[v.length-1].t, ext=Math.max(1,last-first);
@@ -4038,6 +4316,7 @@ function drawTimeline(){
   const sig=Math.max(1.2, Math.max(3, span/40)/bin), sm=new Array(nb).fill(0);
   for(let i=0;i<nb;i++){ let s=0,wsum=0; for(let j=0;j<nb;j++){ const w=Math.exp(-0.5*((j-i)/sig)*((j-i)/sig)); s+=counts[j]*w; wsum+=w; } sm[i]=s/wsum; }
   let peakI=0; for(let i=1;i<nb;i++) if(sm[i]>sm[peakI]) peakI=i;
+  LASTBELL={t0:t0, bin:bin, sm:sm, sig:sig};   // v11-30a: the same bell (and its kernel), for the full-screen S curve (scfDraw)
   const PB=30;   // reserved floor strip: crack ticks + BRIGHT time labels live here, the bell never enters
   const peak=sm[peakI]||1, yScale=(H-PB-34)/(peak*1.15);
   const Y=val=>H-PB-val*yScale;
