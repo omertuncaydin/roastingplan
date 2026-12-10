@@ -342,6 +342,18 @@ body.scf-on #toastMsg{bottom:108px!important}   /* the page's toasts stand above
   #scf.is-live .scf-read:first-of-type{margin-left:auto}
   #scf.is-live .scf-wheel{flex-basis:calc(100% - 126px)}
 }
+/* v12-09a THE RECIPE ON THE FULL-SCREEN GRAPH (his order 2026-12-07, his yes to the mockup 2026-12-09): a row under the key
+   of the chart. It is part of the key, so the chart begins under it; without a recipe the row takes no room. */
+.scf-rc{flex-basis:100%;display:none;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:3px;white-space:normal}
+.scf-rc.on{display:flex}
+.scf-chart.can-zoom .scf-rc{flex:0 0 calc(100% + 148px);margin-right:-148px}   /* the key keeps clear of the zoom button on its first line; the row stands under that button and may use the whole width */
+.scf-rc .lbl{margin:0 6px 0 0;color:#7fd7c4}
+.scf-rc .lbl small{font:inherit;letter-spacing:inherit;color:var(--muted)}
+.scf-rcc{display:inline-flex;align-items:center;gap:6px;height:25px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:rgba(26,20,16,.55);color:var(--ink);font-size:12.5px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+.scf-rcc.drop{border-color:#7fd7c4;color:#7fd7c4}
+.scf-rcc.drop.now{background:#7fd7c4;color:#10201c}
+.scf-rcc.past{opacity:.5}
+.scf-rcn{font-size:12px;font-weight:600;color:#ecd5a8;letter-spacing:.3px;white-space:normal;margin-left:6px}
 </style>
 </head>
 <body>
@@ -665,7 +677,7 @@ body.scf-on #toastMsg{bottom:108px!important}   /* the page's toasts stand above
     </div>
     <div class="scf-chart" id="scfChart"><canvas id="scfG"></canvas>
       <button type="button" class="hpill scf-zoom" id="scfZoom" onclick="scfZoom()" style="display:none"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.6" cy="6.6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.2 10.2 14.5 14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="scfZoomT"></span></button>
-      <div class="scf-key" id="scfKey"><span class="lbl">temperature &#183; S curve</span><span><i></i>bean temp &#176;C</span><span><i class="r"></i>RoR &#176;/dk</span><span><i class="p"></i>where it is heading</span><span><i class="b"></i>Acoustic Based Roasting</span></div>
+      <div class="scf-key" id="scfKey"><span class="lbl">temperature &#183; S curve</span><span><i></i>bean temp &#176;C</span><span><i class="r"></i>RoR &#176;/dk</span><span><i class="p"></i>where it is heading</span><span><i class="b"></i>Acoustic Based Roasting</span><div class="scf-rc" id="scfRc"></div></div>
     </div>
     <div class="scf-bot" id="scfBot">
       <div class="scf-read"><b id="scfBt">&#8212;</b><span id="scfBtK"></span></div>
@@ -688,6 +700,7 @@ let TGTPHASE='', TGTT=0, STATUSBASE='', CUEON=false;
 let RCPHASE='', RCT=0;   // recipe drop-stage machine (Omer 2026-07-27): recipe FIXED, tagger only announces arrival   // target-drop machine for ROUTINE (mapped) roasts: ''=idle, pre=within 4 Agtron of target, alarm=target reached, done=resolved   // A0-pull machine: ''=idle, pre=first cracks heard, alarm=A0 confirmed, done=resolved; BEEPUNTIL mutes the guard while we beep
 let TEMPS=[], INPUTS=null, INPUTSOK=false, CHGT0=null, PREROLL=null;
 let SCF=false, SCFPH=[], SCFFS=false, SCFZ=false, LASTBELL=null;   // v11-30a: full-screen S curve open, its moved nodes, a full screen it asked for, zoomed into first crack; the bell drawTimeline built last
+let RPRAW=null, RPLIST=[];   // v12-09a: the Roast Planner's recipe lines as cached in this browser (rpRows), read once per change
 let BCLIVE=null, cracks=[], crackSeq=0, startT=0, peakGain=0, LASTPROJ=null, STOPPROJ=null, PASTPEAK=false, ENGINE={}, STOPT=null, PHASE=0, STOPBORROWED=false, PHPEAK=0, PHPEAKT=0, PHREV=0;
 let LANG=localStorage.getItem('bsLang')||'en';   // declared at the very top: eval-order safe (v07e lesson)
 let proc=null, wav={chunks:[],len:0,sr:48000}, rows=[], wakeLock=null;
@@ -1635,6 +1648,66 @@ function scfSync(){ if(!SCF) return; const root=$('scf'); if(!root) return;
     $('scfBt').textContent=Math.round(last.c)+'°C'; $('scfBtK').textContent=tt('last entry')+' · '+fmtT(last.t);
     $('scfRor').textContent=(lr!=null)?((lr>=0?'+':'')+lr.toFixed(1)+'°/dk'):'—'; }
   else{ $('scfBt').textContent='—'; $('scfBtK').textContent=tt('last entry'); $('scfRor').textContent='—'; }
+  try{ scfRcRow(); }catch(e9){}   // v12-09a: the recipe's row under the key (a fault in it never stops the chart)
+}
+// ---- v12-09a THE RECIPE ON THE FULL-SCREEN GRAPH (his order 2026-12-07; his yes to the mockup 2026-12-09) ----
+// The recipe of the coffee as the app itself follows it (rcGet: a local override, else the book), with what the line
+// of the book says beyond stage and power step: seconds of development, aim, a time of first crack, the note.
+// A row under the key says it in words. On the chart its two marks are OUTLINED in teal, never filled (filled teal is
+// the real drop): the drop stage as a flag on the bell once the engine has that stage, the seconds as a dotted line
+// counted from the same A0 as the DEV tile. Nothing of the recipe is drawn before the roast gives the moment for it.
+function scfRecipe(){ try{ const k=rcKey(); if(!k) return null; const rc=rcGet(k), row=bkRow(k); if(!rc&&!row) return null;
+  const eq=localStorage.getItem('bsEquip')||'Bullet';
+  let s=row?(((eq==='Bullet')?row.bullet:row.hsr)||''):''; if(s==='-') s='';
+  const man=rcGetMan(k), own=!!(man&&(man.st||man.gas));
+  const fc=s.match(/(?:^|\/)\s*(\d{1,2}):([0-5]\d)\s*(?=\/|$)/);   // a time of first crack, only where the line names one (no 7:00 is assumed)
+  let ag=null; try{ ag=gdAgFor(k); }catch(e9){}
+  const R={st:(rc&&rc.st)||'', gas:(rc&&rc.gas)||'', gasAt:(rc&&rc.gasAt)||'', dev:(rc&&rc.dev)||gdParseDev(s)||null, ag:(rc&&rc.ag)||ag||null,
+    fc:fc?(parseInt(fc[1],10)*60+parseInt(fc[2],10)):null, note:(row&&row.note)||'', src:own?'device':((row&&row.rp)?'planner':'guide')};
+  return (R.st||R.gas||R.dev||R.ag||R.note)?R:null; }catch(e){ return null; } }
+function scfRcA0(){ try{ const v=valid(); if(!v.length) return null; const a0=effA0(v); return isFinite(a0)?a0:null; }catch(e){ return null; } }   // the A0 the DEV tile counts from
+function scfRcRow(){ const box=$('scfRc'); if(!box) return; const R=scfRecipe();
+  if(!R){ if(box.className!=='scf-rc'){ box.className='scf-rc'; box.innerHTML=''; } return; }
+  const mode=scfMode(), a0=(mode==='setup')?null:scfRcA0(), tr=(LANG==='tr');
+  const now9=!!(R.st&&mode!=='setup'&&rcEval({st:R.st},LASTSTAGES)==='alarm');
+  const SRC={planner:'PLANNER',guide:'GUIDE',device:'THIS DEVICE'};
+  let h='<span class="lbl">'+tt('RECIPE')+'<small> · '+tt(SRC[R.src])+'</small></span>';
+  if(R.gas){ const L9=RCLOC[R.gasAt||'ci']; h+='<span class="scf-rcc'+(a0!=null?' past':'')+'">'+escC(R.gas)+(L9?(' '+L9[tr?0:1]):'')+'</span>'; }
+  if(R.fc!=null) h+='<span class="scf-rcc'+(a0!=null?' past':'')+'">FC '+fmtT(R.fc)+'</span>';
+  if(R.st) h+='<span class="scf-rcc drop'+(now9?' now':'')+'">DROP '+escC(R.st)+'</span>';
+  if(R.dev) h+='<span class="scf-rcc">'+R.dev+'s'+(a0!=null?(' · '+fmtT(a0+R.dev)):'')+'</span>';
+  if(R.ag) h+='<span class="scf-rcc">'+Math.round(R.ag)+'A</span>';
+  if(R.note) h+='<span class="scf-rcn">'+escC(R.note)+'</span>';
+  if(box.innerHTML!==h) box.innerHTML=h;
+  if(box.className!=='scf-rc on') box.className='scf-rc on'; }
+function scfRcMarks(x,said){ if(!said||said.empty) return; const R=scfRecipe(); if(!R) return;   // a fault here is caught where every drawing fault of the view is caught (scfTick); the chart is already drawn
+  const TEAL='#7fd7c4', FONT='-apple-system,Segoe UI,Roboto,sans-serif';
+  const L=said.plot[0], T=said.plot[1], RR=said.plot[2], B=said.plot[3], mode=scfMode(), a0=(mode==='setup')?null:scfRcA0();
+  const X=function(t){ return L+(RR-L)*((t-said.tMin)/(said.tMax-said.tMin)); }, inside=function(t){ return t>=said.tMin&&t<=said.tMax; };
+  const pill=function(text,px,y,col,left){ x.font='700 12.5px '+FONT; const w=x.measureText(text).width+18;
+    if(!left&&px+7+w>RR-2) left=true; if(left&&px-7-w<L+2) left=false;   // beside its line, on the side that has the room
+    let bx=left?px-w-7:px+7; bx=Math.max(L+2,Math.min(RR-w-2,bx));
+    x.beginPath(); if(x.roundRect) x.roundRect(bx,y,w,24,12); else x.rect(bx,y,w,24);
+    x.fillStyle='rgba(26,20,16,.82)'; x.fill(); x.strokeStyle=col; x.lineWidth=1.5; x.stroke(); x.fillStyle=col;
+    x.textAlign='center'; x.textBaseline='alphabetic'; x.fillText(text,bx+w/2,y+16.5); x.textAlign='left'; return [Math.round(bx),Math.round(y),Math.round(w),24]; };
+  said.recipe={st:R.st,dev:R.dev,src:R.src,line:null,flag:null,fc:null};
+  // the time of first crack the recipe names, if it names one
+  if(R.fc!=null&&inside(R.fc)){ const px=Math.round(X(R.fc))+.5; x.setLineDash([2,6]); x.strokeStyle='rgba(230,193,75,.7)'; x.lineWidth=1.5; x.beginPath(); x.moveTo(px,T); x.lineTo(px,B); x.stroke(); x.setLineDash([]);
+    const tx=tt('RECIPE')+' FC '+fmtT(R.fc); said.recipe.fc={x:px-.5,text:tx,box:pill(tx,px,T+38,'#e6c14b',true)}; }
+  // the recipe's seconds of development on the clock: where the recipe expects the drop
+  if(R.dev&&a0!=null){ const tR=a0+R.dev;
+    if(inside(tR)){ const px=Math.round(X(tR))+.5; x.setLineDash([2,5]); x.strokeStyle=TEAL; x.lineWidth=2; x.beginPath(); x.moveTo(px,T); x.lineTo(px,B); x.stroke(); x.setLineDash([]);
+      let tx=tt('RECIPE')+' '+R.dev+'s · '+fmtT(tR), left=false;
+      if(mode==='done'&&STOPT!=null){ const d9=Math.round(STOPT-tR); tx+=' · '+tt('dropped')+' '+(d9>=0?'+':'−')+Math.abs(d9)+'s'; left=(STOPT>=tR); }
+      said.recipe.line={x:px-.5,t:tR,text:tx,box:pill(tx,px,T+38,TEAL,left)}; } }
+  // the recipe's drop stage on the bell: a ring round its dot and a flag, once the stage is in the engine's list
+  if(R.st&&said.bell){ const i=said.bell.stages.indexOf(R.st);
+    if(i>=0){ const d=said.bell.dots[i]; x.strokeStyle=TEAL; x.lineWidth=3; x.beginPath(); x.arc(d[0],d[1],12,0,7); x.stroke();
+      x.font='800 12px '+FONT; const tx=tt('RECIPE')+' '+R.st, w=x.measureText(tx).width+18, bx=Math.max(L+2,Math.min(RR-w-2,d[0]-w/2)), by=Math.max(T+2,d[1]-46);
+      x.strokeStyle=TEAL; x.lineWidth=1.5; x.beginPath(); x.moveTo(d[0],by+23); x.lineTo(d[0],d[1]-13); x.stroke();
+      x.fillStyle='rgba(26,20,16,.9)'; x.beginPath(); if(x.roundRect) x.roundRect(bx,by,w,23,11.5); else x.rect(bx,by,w,23); x.fill(); x.stroke();
+      x.fillStyle=TEAL; x.textAlign='center'; x.textBaseline='alphabetic'; x.fillText(tx,bx+w/2,by+16); x.textAlign='left';
+      said.recipe.flag={x:d[0],y:d[1],text:tx,box:[Math.round(bx),Math.round(by),Math.round(w),23]}; } }
 }
 function scfDraw(){ if(!SCF) return null; const box=$('scfChart'), cv=$('scfG'); if(!box||!cv) return null;
   const dpr=window.devicePixelRatio||1, bb=box.getBoundingClientRect(), W=Math.round(bb.width), H=Math.round(bb.height); if(W<120||H<120) return null;
@@ -1656,6 +1729,7 @@ function scfDraw(){ if(!SCF) return null; const box=$('scfChart'), cv=$('scfG');
   let tMin=0, tMax=Math.max(60,(lastP?lastP.t:0)+horizon,(tShow||0)+5); if(tEnd!=null) tMax=Math.max(tMax,tEnd+5);
   const zoom=SCFZ&&hasBell;   // both curves zoomed into first crack: from a minute before A0, with room after now
   if(zoom){ const a9=stg[0][1]; tMin=Math.max(0,a9-60); tMax=(mode==='done')?Math.max(a9+75,(tEnd!=null?tEnd:a9)+12):Math.max(a9+180,(tEnd!=null?tEnd:a9)+30); }
+  { const R9=scfRecipe(), a8=(R9&&R9.dev&&mode==='done'&&STOPT!=null)?scfRcA0():null; if(a8!=null&&a8+R9.dev>tMax-6) tMax=a8+R9.dev+10; }   // v12-09a: after the drop the recipe's seconds stay in view, also when the roast was dropped before them
   // degrees: the room tmpDraw leaves (6 below, 22 above), rounded out to the grid; a zoom reads the stretch it shows
   const bt=function(t){ if(!ARR.length) return null; if(t<=ARR[0].t) return ARR[0].c; for(let i=1;i<ARR.length;i++){ if(t<=ARR[i].t){ const a=ARR[i-1], b=ARR[i]; return a.c+(b.c-a.c)*((t-a.t)/Math.max(1e-6,b.t-a.t)); } } return ARR[ARR.length-1].c; };
   let cs=ARR.map(function(p){ return p.c; }); if(zoom&&ARR.length){ cs=ARR.filter(function(p){ return p.t>=tMin&&p.t<=tMax; }).map(function(p){ return p.c; }); cs.push(bt(tMin)); cs.push(bt(Math.min(tMax,lastP.t))); }
@@ -1726,7 +1800,7 @@ function scfDraw(){ if(!SCF) return null; const box=$('scfChart'), cv=$('scfG');
         x.setLineDash([7,7]); x.strokeStyle='rgba(243,237,228,0.45)'; x.lineWidth=2.5; x.beginPath(); x.moveTo(X(t),Y(c));
         while(t<lastP.t+180){ t+=10; const r=Math.max(0,a+b*t); c+=r*10/60; if(c>BT_MAX||c>cMax) break; x.lineTo(X(t),Y(c)); }
         x.stroke(); x.setLineDash([]); said.heading=true; } } }
-  if(!ARR.length){ x.restore(); return said; }
+  if(!ARR.length){ x.restore(); scfRcMarks(x,said); return said; }
   // ---- RoR, then the bean temperature; each over a dark edge so it stays clear where it crosses the bell
   const line=function(path,col,wd){ x.lineJoin='round'; x.lineCap='round'; x.strokeStyle='rgba(26,20,16,.6)'; x.lineWidth=wd+3.5; x.beginPath(); path(); x.stroke(); x.strokeStyle=col; x.lineWidth=wd; x.beginPath(); path(); x.stroke(); x.lineCap='butt'; };
   if(ror.length){ line(function(){ ror.forEach(function(p,i){ const px=X(p.t), py=YR(p.v); i?x.lineTo(px,py):x.moveTo(px,py); }); },'rgba(230,193,75,0.9)',2.5);
@@ -1739,6 +1813,7 @@ function scfDraw(){ if(!SCF) return null; const box=$('scfChart'), cv=$('scfG');
   x.restore();
   // the turnaround, named once the curve has left it
   if(ti>0&&ti<ARR.length-1&&ARR[ti].t>=tMin){ const p=ARR[ti]; x.font='13px '+FONT; x.fillStyle='#a8998a'; x.textAlign='left'; x.fillText('TP '+fmtT(p.t)+' · '+Math.round(p.c)+'°',X(p.t)+12,Y(p.c)+22); }
+  scfRcMarks(x,said);   // v12-09a: the recipe's marks, over everything
   return said;
 }
 window.addEventListener('resize',function(){ scfTick(); });
@@ -2120,7 +2195,7 @@ try{ const eb=$('enrollBtn'); if(eb) eb.textContent=tt('Teach it your voice'); }
 async function cloudUser(){ if(!SB) return null; try{ const {data}=await SB.auth.getUser(); return (data&&data.user)||null; }catch(e){ return null; } }
 let UMSTAMP={}; try{ UMSTAMP=JSON.parse(localStorage.getItem('bsCalPushed')||'{}'); }catch(e){}
 // ---- v08-17r ACCOUNT SWITCH GUARD + PARKING ----
-const ACCTKEYS=['bsCal','bsBadge','bsRc','bsCoffee','bsUniverse','bsUniverses','bsCalVerse','bsCalPushedVerse','bsUniPushed','bsCalPushed','cnRecipes_cache','gCharge','gChargeTs','bsInputs','bsBatchByEq'];
+const ACCTKEYS=['bsCal','bsBadge','bsRc','bsCoffee','bsUniverse','bsUniverses','bsCalVerse','bsCalPushedVerse','bsUniPushed','bsCalPushed','cnRecipes_cache','gCharge','gChargeTs','bsInputs','bsBatchByEq','rpRecipes_cache','rpNone'];
 function acctUiRefresh(){ try{ USTAMP=JSON.parse(localStorage.getItem('bsUniPushed')||'{}'); }catch(e){ USTAMP={}; }
   try{ UMSTAMP=JSON.parse(localStorage.getItem('bsCalPushed')||'{}'); }catch(e){ UMSTAMP={}; }
   try{ GDPULLED=0; }catch(e){}
@@ -3533,7 +3608,7 @@ function kokpitDraw(){ try{
   $('kkMeta').textContent=ph;
 }catch(e9){} }
 setInterval(function(){ try{ if(running){ renderSum(); stgArcDraw(); kokpitDraw(); } }catch(e9){} },2000);
-const APPVER='v2026-11-30a';   // the chip derives from this (BETA · <tail>), so a bump touches ONE constant; the machine string stays clean for telemetry
+const APPVER='v2026-12-09a';   // the chip derives from this (BETA · <tail>), so a bump touches ONE constant; the machine string stays clean for telemetry
 try{ const vt9=document.querySelector('.vtag'); if(vt9){ vt9.textContent='BETA · '+APPVER.slice(6); vt9.title=APPVER; } }catch(e){}
 // ---- 1080x1920 dark-branded roast story card (Instagram story size) ----
 function makeStoryCard(){
@@ -3789,6 +3864,7 @@ function gdRecipes(){ try{ const a=JSON.parse(localStorage.getItem('cnRecipes_ca
 let GDPULLED=0;
 async function gdPull(){ if(!SB) return; if(!(await acctGuard())) return; if(Date.now()-GDPULLED<60000) return; GDPULLED=Date.now();
   try{ const u=await cloudUser(); if(!u) return;
+    try{ rpPull(u); }catch(e9){}   // v12-09a: runs beside the Guide's pull; neither waits for the other
     const {data,error}=await SB.from('recipes').select('*').order('sort_order',{ascending:true});
     if(error||!Array.isArray(data)) return;
     const a=data.map(d=>({id:d.id,name:d.name,match:d.match||[],bullet:d.bullet||'',hsr:d.hsr||'-',note:d.note||'',active:!!d.active,sortOrder:(d.sort_order==null?null:d.sort_order),up9:d.updated_at||null}));
@@ -3812,6 +3888,7 @@ async function gdUpsert(k){ const eq=localStorage.getItem('bsEquip')||'Bullet';
 async function gdUpsertM(k,eq,man,retire){ try{ if(!SB) return false; const u=await cloudUser(); if(!u) return false;
   if(!man||(!man.st&&!man.gas)) return false;
   if(man.gasAt&&man.gasAt!=='ci') return false;   // Guide grammar has no slot for non-cinnamon cuts: stays local, never corrupts a row
+  if((bkRow(k)||{}).rp){ toast(LANG==='tr'?((retire?'Bu cihazda saklandı':'Kaydedilmedi')+' · bu reçete Roast Planner’da düzenlenir'):((retire?'Kept on this device':'Not saved')+' · this recipe is edited in the Roast Planner')); return false; }   // v12-09a: the planner's line is the book for this coffee; a row in the Guide's book would never be followed
   const field=(eq==='Bullet')?'bullet':'hsr';
   const r=gdMatch(k);
   const exact9=r&&((r.name||'').toLowerCase()===k);
@@ -3837,11 +3914,64 @@ async function gdUpsertM(k,eq,man,retire){ try{ if(!SB) return false; const u=aw
   toast(LANG==='tr'?'Reçete buluta yazıldı (Guide ile ortak)':'Recipe saved to cloud (shared with Guide)');
   return true;
  }catch(e){ try{ toast(LANG==='tr'?'Reçete buluta yazılamadı · yerelde tutuldu':'Recipe not saved to cloud · kept locally'); }catch(e3){} return false; } }
-function gdRcFor(k,eq){ const r=gdMatch(k); if(!r) return null;
+// ---- v12-09a THE ROAST PLANNER'S RECIPES (his order 2026-12-07/09: "use the recipes at the main DB ... first go take the
+// info from roast planner app db") ----
+// The planner keeps its list in the table roast_recipes: keywords, one string per machine in the Guide's own grammar,
+// a note, an order. The Listener READS it (never writes) for the accounts that may read it (owner, admin, staff; the
+// database decides) and caches the rows in this browser. Where the planner has a line for the coffee, that line is the
+// book for the whole app: recipe, drop call, aim. Where it has none, the Guide's book speaks exactly as before.
+// A local override still wins on its device, and retires when the planner's line is edited after it.
+function rpNorm(s){ s=String(s==null?'':s).toLowerCase().replace(/ı/g,'i'); try{ s=s.normalize('NFD').replace(/\p{M}/gu,''); }catch(e){} return s; }   // the planner folds Turkish letters; here every accent is folded on both sides (chirripó = chirripo)
+function rpRows(){ let raw=null; try{ raw=localStorage.getItem('rpRecipes_cache'); }catch(e){}
+  if(raw!==RPRAW){ RPRAW=raw; try{ const a=JSON.parse(raw||'null'); RPLIST=Array.isArray(a)?a:[]; }catch(e){ RPLIST=[]; } }
+  return RPLIST; }
+function rpRow(k){ if(!k) return null; const L=rpRows(); if(!L.length) return null; const n=rpNorm(k);
+  return L.find(function(r){ return r&&r.match&&r.match.length&&r.match.every(function(t9){ return n.indexOf(t9)>=0; }); })||null; }   // the planner's rule: every keyword in the name, the first line in its order wins
+function bkRow(k){ const g=gdMatch(k), p=rpRow(k); if(!p) return g;
+  // a style of a bean that has a line of its own in the Guide's book keeps it while the planner's line is the bean's
+  if(g&&styleOf(k)&&((g.name||'').toLowerCase()===k)&&rpRow((beanOf(k)||'').trim().toLowerCase())===p) return g;
+  return p; }
+async function rpPull(u0){ try{ if(!SB) return false; const u=u0||await cloudUser(); if(!u||!u.id) return false;
+  let none=null; try{ none=JSON.parse(localStorage.getItem('rpNone')||'null'); }catch(e){}
+  if(none&&none.id===u.id&&Date.now()-none.t<(none.err?3600000:21600000)) return false;   // an account that reads no line there is asked again after six hours (after a fault: after one), not on every pull
+  const res=await SB.from('roast_recipes').select('id,match,bullet,hsr,note,sort,updated_at').order('sort',{ascending:true}).order('updated_at',{ascending:false});
+  if(res.error||!Array.isArray(res.data)){ localStorage.setItem('rpNone',JSON.stringify({id:u.id,t:Date.now(),err:1})); return false; }   // not reachable: the cached list stays as it is
+  const had=localStorage.getItem('rpRecipes_cache'); let next=null;
+  if(res.data.length){
+    const list=res.data.map(function(r){ const m9=Array.isArray(r.match)?r.match:String(r.match||'').split(',');
+      return {id:r.id, name:'', match:m9.map(function(x9){ return rpNorm(String(x9).trim()); }).filter(Boolean), bullet:r.bullet||'', hsr:r.hsr||'-', note:r.note||'', active:true, sortOrder:(r.sort==null?100:r.sort), up9:r.updated_at||null, rp:1}; }).filter(function(r){ return r.match.length; });
+    const newest={}; list.forEach(function(r){ const key=r.match.join(','); if(!newest[key]||String(r.up9||'')>String(newest[key].up9||'')) newest[key]=r; });   // the same keywords saved twice: the newest copy is the recipe, as in the planner
+    next=JSON.stringify(list.filter(function(r){ return newest[r.match.join(',')]===r; })); }
+  if(next&&next!=='[]'){ localStorage.setItem('rpRecipes_cache',next); localStorage.removeItem('rpNone'); }
+  else { next=null; localStorage.removeItem('rpRecipes_cache'); localStorage.setItem('rpNone',JSON.stringify({id:u.id,t:Date.now()})); }
+  if(next!==had){ try{ rpReconcile(); }catch(e){} try{ rcLineUI(); renderRcRow(); }catch(e){} try{ kokpitDraw(); }catch(e){} try{ updateGauge(); }catch(e){} try{ scfTick(); }catch(e){} }
+  return true; }catch(e){ return false; } }
+// His rule of 24 Aug for the Guide's book, for the planner's line too: a local override born BEFORE the line's last edit
+// is stale and retires (the watch chip name survives). Lawful locals stay: power steps that are not at cinnamon, and the
+// pick of a style while the planner's line is the bean's.
+function rpReconcile(){ try{
+  const m2=rcMap(), cm9=calMap(); const keys={}; let ch8=false, ch9=false;
+  for(const k in m2) keys[k]=1; for(const k in cm9){ if(cm9[k]&&cm9[k].rc) keys[k]=1; }
+  for(const k in keys){
+    const raw=(cm9[k]&&cm9[k].rc)||m2[k]||{}; if(!raw.st&&!raw.gas) continue;
+    if(raw.gasAt&&raw.gasAt!=='ci') continue;
+    const r=bkRow(k); if(!r||!r.rp||!r.up9) continue;
+    if(styleOf(k)&&rpRow((beanOf(k)||'').trim().toLowerCase())===r) continue;
+    const rt=Date.parse(r.up9); if(!isFinite(rt)||rt<=(raw.t||0)) continue;
+    const v9={}; if((m2[k]||{}).wn||raw.wn) v9.wn=(m2[k]||{}).wn||raw.wn;
+    if(v9.wn) m2[k]=v9; else delete m2[k]; ch8=true;
+    const kk9=cm9[k]?k:((beanOf(k)||'').trim().toLowerCase());
+    if(kk9&&cm9[kk9]){ cm9[kk9].rcs=cm9[kk9].rcs||{}; delete cm9[kk9].rcs[k];
+      if(m2[k]){ cm9[kk9].rc=m2[k]; cm9[kk9].rcs[k]=m2[k]; } else if(kk9===k){ delete cm9[kk9].rc; }
+      cm9[kk9].up=Date.now(); ch9=true; } }
+  if(ch8) localStorage.setItem('bsRc',JSON.stringify(m2));
+  if(ch9) localStorage.setItem('bsCal',JSON.stringify(cm9));
+}catch(e){} }
+function gdRcFor(k,eq){ const r=bkRow(k); if(!r) return null;
   const s2=(((eq==='Bullet')?r.bullet:r.hsr)||''); if(!s2||s2==='-') return null;
   const st=gdParseStage(s2), gas=gdParseP(s2);
   return {st:st,gas:gas,gasAt:(gas?'ci':''),dev:gdParseDev(s2),ag:gdParseAg(s2)}; }
-function gdAgFor(k){ const r=gdMatch(k); if(!r) return null;   // v08-24e: the aim is machine-free — own string first, then the other; a row with only an agtron still speaks
+function gdAgFor(k){ const r=bkRow(k); if(!r) return null;   // v08-24e: the aim is machine-free — own string first, then the other; a row with only an agtron still speaks
   const eq=localStorage.getItem('bsEquip')||'Bullet';
   const p9=(eq==='Bullet')?['bullet','hsr']:['hsr','bullet'];
   for(const f9 of p9){ const s9=r[f9]; if(!s9||s9==='-') continue; const a9=gdParseAg(s9); if(a9!=null) return a9; }
@@ -3849,7 +3979,7 @@ function gdAgFor(k){ const r=gdMatch(k); if(!r) return null;   // v08-24e: the a
 function gdRc(k){ const eq=localStorage.getItem('bsEquip')||'Bullet';
   let x=gdRcFor(k,eq); if(!x&&eq!=='Bullet') x=gdRcFor(k,'Bullet');
   if(!x||(!x.st&&!x.gas)) return null;
-  x.wn=''; x.src='guide'; return x; }
+  x.wn=''; x.src=((bkRow(k)||{}).rp)?'planner':'guide'; return x; }
 // v08-24g RECONCILER — his report: "when i change the recipe on a device other is not showing that updated data".
 // A local override born BEFORE the row's last edit is stale: it retires (wn survives). Lawful locals stay:
 // styled picks that don't own their row, and non-cinnamon gas cuts — the Guide grammar has no slot for them.
@@ -3928,10 +4058,11 @@ function rcTableOpen(){ try{ gdPull(); }catch(e){}
   $('modalBox').classList.add('wide');
   $('modalBox').innerHTML='<h1 style="margin:0 0 6px;font-size:17px">'+(tr?'Reçete tablosu':'Recipe table')+'</h1>'
    +'<div class="hint" style="font-size:11px;margin-bottom:6px">'+(tr?'Guide ile ortak hesap reçeteleri. Satırı düzenle, KAYDET; grameri serbest yaz (örn. DROP B1 · -P2 tarçında).':'Account recipes shared with the Guide. Edit a row, SAVE; write the grammar freely (e.g. DROP B1 · -P2 at cinnamon).')+'</div>'
+   +(rpRows().length?('<div class="hint" style="font-size:11px;margin-bottom:6px;color:#7fd7c4">'+(tr?'Roast Planner’da satırı olan kahvede o satır konuşur, buradaki değil. Öyle satırlarda adın altında Planner satırı yazar.':'Where the Roast Planner has a line for a coffee, that line speaks, not the row here. Such rows show the planner’s line under the name.')+'</div>'):'')   // v12-09a
    +'<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="border-collapse:separate;border-spacing:4px;width:100%;min-width:640px">'
    +'<tr style="font-size:11px;color:var(--muted);text-align:left"><th>'+(tr?'Ad':'Name')+'</th><th>Bullet</th><th>HSR15</th><th>'+(tr?'Not':'Note')+'</th><th>'+(tr?'Aktif':'On')+'</th><th></th><th></th></tr>'
    +(L.length?L.map((r,i)=>'<tr data-i="'+i+'">'
-     +'<td style="white-space:nowrap"><select class="rcTsel" style="width:74px;border:1px solid var(--line);border-radius:7px;background:#15100b;color:var(--ink);padding:7px 2px;font-size:12px"><option value="">'+(tr?'ülke…':'origin…')+'</option>'+RCORIGINS.map(o=>'<option>'+o+'</option>').join('')+'</select> <input class="rcTnm" value="'+escC(r.name)+'" style="'+cell+';font-weight:700;min-width:120px;width:auto;display:inline-block"></td>'
+     +'<td style="white-space:nowrap"><select class="rcTsel" style="width:74px;border:1px solid var(--line);border-radius:7px;background:#15100b;color:var(--ink);padding:7px 2px;font-size:12px"><option value="">'+(tr?'ülke…':'origin…')+'</option>'+RCORIGINS.map(o=>'<option>'+o+'</option>').join('')+'</select> <input class="rcTnm" value="'+escC(r.name)+'" style="'+cell+';font-weight:700;min-width:120px;width:auto;display:inline-block">'+(function(){ const p9=bkRow((r.name||'').trim().toLowerCase()); return (p9&&p9.rp)?('<div class="rcTp" style="font-size:10.5px;font-weight:700;color:#7fd7c4;margin-top:3px;letter-spacing:.3px;white-space:normal">PLANNER · B: '+escC(p9.bullet||'-')+' · H: '+escC(p9.hsr||'-')+'</div>'):''; })()+'</td>'
      +'<td><input class="rcTb" value="'+escC(r.bullet||'')+'" style="'+cell+'"></td>'
      +'<td><input class="rcTh" value="'+escC(r.hsr||'')+'" style="'+cell+'"></td>'
      +'<td><input class="rcTn" value="'+escC(r.note||'')+'" style="'+cell+';min-width:90px"></td>'
@@ -4029,7 +4160,7 @@ function renderRcRow(){ const el=$('rcRow'); if(!el) return; const k=rcKey();
   const eff=(RCVAR&&RCEQ!==act8)?RCVAR:cur;   // other-machine draft edits the cloud string; active machine edits as before
   const st0=(eff&&eff.st)||'', gas0=(eff&&eff.gas)||'', at00=(eff&&eff.gasAt)||'';
   el.innerHTML='<div style="border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--panel2);text-align:center">'
-    +(function(){ const ms=[...new Set(['Bullet','HSR15',act8])]; const r9=gdMatch(k);   // his 2 machines: each recipe carries 2 gas cuts + 2 dev references
+    +(function(){ const ms=[...new Set(['Bullet','HSR15',act8])]; const r9=bkRow(k);   // his 2 machines: each recipe carries 2 gas cuts + 2 dev references
       return '<div style="display:flex;gap:6px;justify-content:center;margin-bottom:5px">'
       +ms.map(m9=>'<span onclick="rcEqSwitch(&quot;'+m9+'&quot;)" style="cursor:pointer;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid '+(RCEQ===m9?'var(--gold)':'var(--line)')+';color:'+(RCEQ===m9?'var(--gold)':'var(--muted)')+'">'+m9+(m9===act8?' \u00b7':'')+'</span>').join('')
       +'</div>'
@@ -4188,6 +4319,7 @@ function doImport(){
 }
 // ---- i18n: EN-first, TR selectable from the top. Static text via tree walk, dynamic via tt(). ----
 const EN2TR={
+'RECIPE':'REÇETE','THIS DEVICE':'BU CİHAZ','dropped':'drop',
 'Full screen':'Tam ekran','STAGE':'EVRE','last entry':'son giriş','bean temp °C':'çekirdek sıcaklığı °C','where it is heading':'gidiş yönü','First crack':'İlk çatlak','Whole roast':'Tüm kavurma',
 'no charge · the clock starts at listen':'şarjsız · sayaç dinlemeyle başlar',
 'FORECAST':'ÖNGÖRÜ','CRACKS':'ÇATLAK',
