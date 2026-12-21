@@ -354,6 +354,19 @@ body.scf-on #toastMsg{bottom:108px!important}   /* the page's toasts stand above
 .scf-rcc.drop.now{background:#7fd7c4;color:#10201c}
 .scf-rcc.past{opacity:.5}
 .scf-rcn{font-size:12px;font-weight:600;color:#ecd5a8;letter-spacing:.3px;white-space:normal;margin-left:6px}
+/* v12-21a THE NAME IN THE FULL-SCREEN VIEW IS THE NAMEPLATE'S DOOR (his "how do i rename?" and "fix it", 2026-12-21): the same pencil
+   as on the page, the same picker behind it. The pencil hangs after the name and takes no room, so nothing else in the row moves.
+   Shut while a roast runs, as the nameplate is. */
+.scf-who{position:relative;cursor:pointer}
+.scf-who:after{content:'';position:absolute;left:-6px;right:-24px;top:-10px;bottom:-10px}   /* a finger's room round the name and its pencil */
+.scf-nrow{display:flex;align-items:flex-end;min-width:0}
+.scf-nrow .scf-name{flex:0 1 auto;min-width:0}
+.scf-pen{flex:none;width:0;margin:0 -6px 0 6px;position:relative;top:-3px;overflow:visible;white-space:nowrap;color:var(--accent);font-size:13px;line-height:1}
+#scf.is-live .scf-who{cursor:default;pointer-events:none}
+#scf.is-live .scf-pen{display:none}
+@media (orientation:portrait){
+  .scf-pen{margin:0 -4px 0 4px}
+}
 </style>
 </head>
 <body>
@@ -665,7 +678,7 @@ body.scf-on #toastMsg{bottom:108px!important}   /* the page's toasts stand above
   <div id="scf" role="dialog" aria-label="S curve, full screen">
     <div class="scf-top">
       <button type="button" class="scf-x" id="scfX" onclick="scfClose()" aria-label="Close full screen">&#10005;</button>
-      <div class="scf-who"><div class="scf-name" id="scfName"></div><div class="scf-sub" id="scfSub"></div></div>
+      <div class="scf-who" id="scfWho" onclick="scfPick()"><div class="scf-nrow"><div class="scf-name" id="scfName"></div><span class="scf-pen" id="scfPen" aria-hidden="true">&#9998;</span></div><div class="scf-sub" id="scfSub"></div></div>
       <div class="scf-chips">
         <div class="kkTile"><div class="kkV" id="scfStage">&#8212;</div><div class="kkK">STAGE</div></div>
         <div class="kkTile"><div class="kkV" id="scfDev">&#8212;</div><div class="kkK" id="scfDevK">DEV</div></div>
@@ -1587,6 +1600,7 @@ function scfMode(){ return running?'live':(document.body.classList.contains('st-
 function scfTick(){ if(!SCF) return; try{ scfSync(); scfDraw(); }catch(e){ try{ if(document.body.classList.contains('admin')) toast('S curve: '+(e.message||e)); }catch(_){} } }   // a drawing fault never stops the roast; the admin gets to see it
 function scfAct(){ try{ toggle(); }catch(e){} scfTick(); }   // the page's own switch: Start listening, or Drop
 function scfZoom(){ SCFZ=!SCFZ; scfTick(); }   // the whole roast, or both curves zoomed into first crack
+function scfPick(){ try{ if(!SCF||scfMode()==='live') return; editName(); }catch(e){} }   // v12-21a: the name of the view is the nameplate's door ("Pick the coffee"); shut while a roast runs, as the nameplate is
 function scfOpen(){ try{ if(SCF) return; const root=$('scf'); if(!root) return;
   const val=btVal(); SCFPH=[];
   const put=function(node,into,first){ if(!node||!into) return; const ph=document.createComment('scf'); node.parentNode.insertBefore(ph,node); SCFPH.push([ph,node]);
@@ -2552,8 +2566,17 @@ function renderNameplate(){ const nv=(cName.value||'').trim(), n=$('npName');
   else n.textContent='name the coffee';
   n.style.color=nv?'var(--ink)':'var(--muted)';
   $('npUnder').style.background=nv?'var(--accent)':'var(--line)';
-  try{ renderStyleChips(); }catch(e){} }
+  try{ renderStyleChips(); }catch(e){}
+  try{ scfTick(); }catch(e){} }   // v12-21a: the full-screen view follows the nameplate at once (name, recipe row, marks)
 function editName(){ rcNamesOpen(); }
+// v12-21a: the coffee on the screen is the row that was just renamed in the recipe list: the screen follows the new name, the way
+// it does when the row is tapped. (A row with lessons under its own name already followed through renameMapKey; a style, or a coffee
+// not mapped yet, left the old name standing.) Never in a running roast.
+function nameFollow(oldN,nv){ try{ nv=String(nv||'').trim(); if(!nv||running) return false;
+  if((cName.value||'').trim().toLowerCase()!==String(oldN||'').trim().toLowerCase()) return false;
+  cName.value=nv; localStorage.setItem('bsCoffee',nv);
+  try{ updateGauge(); }catch(e){} try{ renderNameplate(); }catch(e){} try{ renderRcRow(); }catch(e){} try{ WCCHGPUB=null; btAim(); }catch(e){}
+  return true; }catch(e){ return false; } }
 function rcNamesSet(n){ try{ cName.value=n; localStorage.setItem('bsCoffee',n); }catch(e){}
   $('modal').style.display='none'; RCEDIT=true;
   try{ renderNameplate(); }catch(e){} try{ renderRcRow(); }catch(e){} try{ btAim(); }catch(e){}
@@ -2900,6 +2923,7 @@ async function rcpRenameGo(){ try{ const tr=(LANG==='tr'); if(!RRNM) return;
   if(error){ toast(tr?'Kaydedilemedi (çevrimdışı?).':'Save failed (offline?).'); rcNamesOpen(); return; }
   row.name=nv; gdCacheSet(cache);
   try{ if(calMap()[oldN.trim().toLowerCase()]) renameMapKey(oldN.trim().toLowerCase(),nv); }catch(e9){}
+  try{ nameFollow(oldN,nv); }catch(e9){}   // v12-21a
   toast(tr?'Reçete adı değişti; öğrenilmişler takip etti.':'Recipe renamed; the lessons followed.');
   rcNamesOpen();
 }catch(e9){ rcNamesOpen(); } }
@@ -3608,7 +3632,7 @@ function kokpitDraw(){ try{
   $('kkMeta').textContent=ph;
 }catch(e9){} }
 setInterval(function(){ try{ if(running){ renderSum(); stgArcDraw(); kokpitDraw(); } }catch(e9){} },2000);
-const APPVER='v2026-12-09a';   // the chip derives from this (BETA · <tail>), so a bump touches ONE constant; the machine string stays clean for telemetry
+const APPVER='v2026-12-21a';   // the chip derives from this (BETA · <tail>), so a bump touches ONE constant; the machine string stays clean for telemetry
 try{ const vt9=document.querySelector('.vtag'); if(vt9){ vt9.textContent='BETA · '+APPVER.slice(6); vt9.title=APPVER; } }catch(e){}
 // ---- 1080x1920 dark-branded roast story card (Instagram story size) ----
 function makeStoryCard(){
@@ -4088,7 +4112,7 @@ function rcTableOpen(){ try{ gdPull(); }catch(e){}
         let {data,error}=await SB.from('recipes').update(p).eq('id',r.id).select().single();
         if(error&&/updated_at/.test(error.message||'')){ delete p.updated_at; const r8=await SB.from('recipes').update(p).eq('id',r.id).select().single(); data=r8.data; error=r8.error; }
         if(error){ toast('hata: '+error.message); } else { gdCachePatch(data);
-          if(p.name){ try{ const ok9=r.name.trim().toLowerCase(); if(calMap()[ok9]) renameMapKey(ok9,p.name); }catch(e2){} }
+          if(p.name){ try{ const ok9=r.name.trim().toLowerCase(); if(calMap()[ok9]) renameMapKey(ok9,p.name); }catch(e2){} try{ nameFollow(r.name,p.name); }catch(e2){} }   // v12-21a
           try{ rcLineUI(); renderRcRow(); }catch(e2){} toast(tr?((p.name||r.name)+' kaydedildi'):((p.name||r.name)+' saved')); if(p.name) rcTableOpen(); }
       }catch(e){ toast('hata'); }
       sb.disabled=false; sb.textContent=(tr?'KAYDET':'SAVE'); }; });
