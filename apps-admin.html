@@ -49,7 +49,7 @@ a.back{color:var(--accent);text-decoration:none;font-size:13px;font-weight:600}
 <body>
 <div class="wrap">
   <h1><span class="lr">CoffeeNutz</span> Apps Yöneticisi</h1>
-  <div class="pills"><span class="hpill" id="ver">v2026-09-25a</span><span class="hpill">apps.coffeenutz.net</span><span class="hpill" style="border-color:var(--accent);color:var(--accent);cursor:pointer" onclick="location.href=location.pathname+'?v='+Date.now()">Yenile</span></div>
+  <div class="pills"><span class="hpill" id="ver">v2026-12-23a</span><span class="hpill">apps.coffeenutz.net</span><span class="hpill" style="border-color:var(--accent);color:var(--accent);cursor:pointer" onclick="location.href=location.pathname+'?v='+Date.now()">Yenile</span></div>
   <p class="sub">Ön kapıdaki kart sırası ve görünürlük. &#8801; tutup sürükleyerek sırala, gözle gizle, Kaydet ile yayınla; ziyaretçiler anında yeni düzeni görür.</p>
   <div id="auth">Yazmak için Guide hesabınla giriş gerekli. <a href="/roast-guide" target="_blank">Guide'ı aç, giriş yap</a>, sonra bu sayfayı yenile.</div>
   <div id="list"></div>
@@ -86,6 +86,7 @@ const APPS=[
  {id:'cupping-watch',nm:'CoffeeNutz Watch', d:'bilekten tadım · yakında', b:'W', c:'#7d9b82'},
  {id:'zine',         nm:'CoffeeNutz Zine', d:'dergi rafı', b:'Z', c:'#9a5b8f'},
  {id:'grupal',       nm:'Grup-Al', d:'yakında', b:'GA', c:'#b9742f'},
+ {id:'abonelik',     nm:'Kahve Aboneliği', d:'abonelik.coffeenutz.net', b:'KA', c:'#c96f4a', after:'grupal'},   // v12-23a
  {id:'egitim-takvimi', nm:'Eğitim Takvimi', d:'sınıf takvimi (public)', b:'ET', c:'#7fb069'}
 ];
 const BLOCKS=[
@@ -101,6 +102,8 @@ const FACENM={roa:'Kavurucu · Roaster',cup:'Tadımcı · Cupper',ent:'Meraklı 
 let FACES=JSON.parse(JSON.stringify(FACEDEF));
 let FACEHIDE={roa:[],cup:[],ent:[]};
 const VALID=APPS.map(a=>a.id).concat(BLOCKS.map(b=>b.id));
+// v12-23a: a card the saved order does not name yet stands right after the card its "after" names, as on the front door; else last, as before
+function placeNew(list){ APPS.forEach(a=>{ if(list.includes(a.id)) return; const i=a.after?list.indexOf(a.after):-1; if(i>=0) list.splice(i+1,0,a.id); else list.push(a.id); }); return list; }
 const DEF={align:'left',head:{tr:'Kahveyi farklı düşünüyoruz!',en:'We think about coffee differently.'},sub:{tr:"CoffeeNutz'ın geliştirdiği tüm kahve uygulamalarını burada bulabilirsiniz.",en:'All the coffee apps CoffeeNutz builds, in one place.'}};
 let ALIGN=DEF.align, HEAD=Object.assign({},DEF.head), SUB=Object.assign({},DEF.sub);
 const $=id=>document.getElementById(id);
@@ -126,7 +129,7 @@ function render(){
 function renderFaces(){
   const map={}; APPS.forEach(a=>map[a.id]=a);
   $('faces').innerHTML=['roa','cup','ent'].map(k=>{
-    FACES[k]=(FACES[k]||[]).filter(id=>map[id]); APPS.forEach(a=>{ if(!FACES[k].includes(a.id)) FACES[k].push(a.id); });
+    FACES[k]=placeNew((FACES[k]||[]).filter(id=>map[id]));
     return '<p class="sub" style="margin:10px 0 6px"><b>'+FACENM[k]+'</b></p><div class="facewrap" data-face="'+k+'">'+FACES[k].map(id=>{
       const a=map[id];
       const fh=(FACEHIDE[k]||[]).includes(id);
@@ -175,7 +178,7 @@ function initSorts(){
 async function load(){
   try{
     const {data}=await sb.from('apps_config').select('cfg').eq('id',1).maybeSingle();
-    if(data&&data.cfg){ if(Array.isArray(data.cfg.order)&&data.cfg.order.length) ORDER=data.cfg.order.filter(id=>APPS.some(a=>a.id===id)); APPS.forEach(a=>{ if(!ORDER.includes(a.id)) ORDER.push(a.id); }); HIDDEN=(data.cfg.hidden||[]).filter(id=>VALID.includes(id));
+    if(data&&data.cfg){ if(Array.isArray(data.cfg.order)&&data.cfg.order.length) ORDER=data.cfg.order.filter(id=>APPS.some(a=>a.id===id)); placeNew(ORDER); HIDDEN=(data.cfg.hidden||[]).filter(id=>VALID.includes(id));
       if(['left','title','all'].includes(data.cfg.align)) ALIGN=data.cfg.align;
       HEAD=Object.assign({},DEF.head,data.cfg.head||{}); SUB=Object.assign({},DEF.sub,data.cfg.sub||{});
       if(data.cfg.faces){ ['roa','cup','ent'].forEach(k=>{ if(Array.isArray(data.cfg.faces[k])&&data.cfg.faces[k].length) FACES[k]=data.cfg.faces[k].slice(); }); }

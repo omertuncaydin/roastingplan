@@ -104,6 +104,7 @@ body.align-title .faceq,body.align-all .faceq{text-align:center}
   <symbol id="i-game" viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 0 1 5 5.5c-.3 2.6-1.8 4.5-3.5 4.5-1.3 0-2-1-2.8-2h-7.4c-.8 1-1.5 2-2.8 2-1.7 0-3.2-1.9-3.5-4.5A5 5 0 0 1 7 8z"/><path d="M8.5 11.5v3M7 13h3"/><circle cx="16" cy="12" r=".9"/><circle cx="18.4" cy="14" r=".9"/></symbol>
   <symbol id="i-tale" viewBox="0 0 24 24"><path d="M4 19V6a2 2 0 0 1 2-2h13v13H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h13"/><path d="M9 8h6M9 11h4" opacity=".5"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 2.8V6m8-3.2V6"/><path d="M7.5 13h2m5.5 0h2m-9.5 3.5h2m3.5 0h2" opacity=".55"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6.5 8h11l1 11a2 2 0 0 1-2 2.2h-9a2 2 0 0 1-2-2.2z"/><path d="M8 8V4.6h8V8"/><path d="M8 6.3h8" opacity=".55"/><ellipse cx="12" cy="14.6" rx="2.2" ry="3" transform="rotate(28 12 14.6)"/></symbol>
 </svg>
 
 <div class="wrap">
@@ -195,6 +196,13 @@ body.align-title .faceq,body.align-all .faceq{text-align:center}
     <div class="d en">collective roast-day lots — the table grows, the price falls</div>
   </a>
 
+  <!-- v12-23a the coffee subscription (his word 2026-12-23): its shop is abonelik.coffeenutz.net. data-after: until the saved order names this card it stands right after that one. -->
+  <a class="card" data-app="abonelik" data-after="grupal" href="https://abonelik.coffeenutz.net/">
+    <div class="t"><svg class="ic"><use href="#i-bag"/></svg><span class="tr">Kahve Aboneliği</span><span class="en">Coffee Subscription</span> <span class="soontag" style="color:var(--red);border-color:var(--red)"><span class="tr">yeni</span><span class="en">new</span></span> <span class="arw">&#8599;</span></div>
+    <div class="d tr">taze kavrulmuş kahve, seçtiğin sıklıkta kapında; istediğin zaman durdur ya da iptal et</div>
+    <div class="d en">freshly roasted coffee at your door as often as you choose; pause or cancel any time</div>
+  </a>
+
   <a class="card" data-app="zine" href="https://guide.coffeenutz.net/zine">
     <div class="t"><svg class="ic"><use href="#i-zine"/></svg>CoffeeNutz Zine <span class="soontag"><span class="tr">No.01 yayında</span><span class="en">No.01 out now</span></span> <span class="arw">&#8599;</span></div>
     <div class="d tr">sezonluk dergi rafı, her sayı PDF</div>
@@ -214,7 +222,7 @@ body.align-title .faceq,body.align-all .faceq{text-align:center}
       <span class="en">You can use our apps free of charge for your scientific research.</span>
     </div>
     <div class="pills">
-      <span class="hpill" id="ver">v2026-09-21a</span>
+      <span class="hpill" id="ver">v2026-12-23a</span>
       <span class="hpill chip" onclick="location.href=location.pathname+'?v='+Date.now()"><span class="tr">Yenile</span><span class="en">Refresh</span></span>
       <span class="hpill chip" id="langBtn" onclick="setLang(document.body.classList.contains('lang-en')?'tr':'en')">EN</span>
     </div>
@@ -262,13 +270,21 @@ var FACEDEF={
 };
 FACEORD=JSON.parse(JSON.stringify(FACEDEF));
 var FACEHIDE={roa:[],cup:[],ent:[]};
+/* v12-23a: a card the saved order does not name yet stands right after the card its data-after names;
+   without one, or while that card is not in the list, it goes last as before */
+function place(s,all){
+  Object.keys(all).forEach(function(id){ if(s.indexOf(id)>=0) return;
+    var a=all[id].getAttribute('data-after'), i=a?s.indexOf(a):-1;
+    if(i>=0) s.splice(i+1,0,id); else s.push(id); });
+  return s;
+}
 function reorder(seq){
   var all={}; [].slice.call(document.querySelectorAll('[data-app]')).forEach(function(e){ all[e.getAttribute('data-app')]=e; });
   var first=document.querySelector('[data-app]'); if(!first) return;
   var parent=first.parentNode, anchor=document.createComment('a');
   parent.insertBefore(anchor, first);
   var s=seq.filter(function(id){return all[id];});
-  Object.keys(all).forEach(function(id){ if(s.indexOf(id)<0) s.push(id); });
+  place(s,all);
   s.forEach(function(id){ parent.insertBefore(all[id], anchor); });
   parent.removeChild(anchor);
 }
@@ -294,7 +310,7 @@ function applyAppsConfig(cfg){
   setTx('.motto',cfg.head); setTx('.sub',cfg.sub);
   var all={}; [].slice.call(document.querySelectorAll('[data-app]')).forEach(function(e){ all[e.getAttribute('data-app')]=e; });
   var seq=cfg.order.filter(function(id){return all[id];});
-  Object.keys(all).forEach(function(id){ if(seq.indexOf(id)<0) seq.push(id); });
+  place(seq,all);
   ADMINSEQ=seq;
   if(cfg.faces){ ['roa','cup','ent'].forEach(function(k){ if(Array.isArray(cfg.faces[k])&&cfg.faces[k].length) FACEORD[k]=cfg.faces[k]; }); }
   if(cfg.facehide){ ['roa','cup','ent'].forEach(function(k){ if(Array.isArray(cfg.facehide[k])) FACEHIDE[k]=cfg.facehide[k]; }); }
