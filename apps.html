@@ -105,6 +105,7 @@ body.align-title .faceq,body.align-all .faceq{text-align:center}
   <symbol id="i-tale" viewBox="0 0 24 24"><path d="M4 19V6a2 2 0 0 1 2-2h13v13H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h13"/><path d="M9 8h6M9 11h4" opacity=".5"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 2.8V6m8-3.2V6"/><path d="M7.5 13h2m5.5 0h2m-9.5 3.5h2m3.5 0h2" opacity=".55"/></symbol>
   <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6.5 8h11l1 11a2 2 0 0 1-2 2.2h-9a2 2 0 0 1-2-2.2z"/><path d="M8 8V4.6h8V8"/><path d="M8 6.3h8" opacity=".55"/><ellipse cx="12" cy="14.6" rx="2.2" ry="3" transform="rotate(28 12 14.6)"/></symbol>
+  <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2.8 9.6 12 5.4l9.2 4.2L12 13.8z"/><path d="M7 11.7v4.2c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-4.2"/><path d="M21.2 9.8v4.4" opacity=".55"/><circle cx="21.2" cy="15.5" r=".8" opacity=".55"/></symbol>
 </svg>
 
 <div class="wrap">
@@ -215,6 +216,13 @@ body.align-title .faceq,body.align-all .faceq{text-align:center}
     <div class="d en">every upcoming SCA class on one calendar: dates, languages, status</div>
   </a>
 
+  <!-- v12-24a omeraydin.coffee (his word 2026-12-24). The line is that site's own description, word for word (without its full stop; the English one begins small, as the lines here do; &nbsp; keeps his name and "Q Instructor" from being split over two lines). data-after: until the saved order names this card it stands right after that one. -->
+  <a class="card" data-app="omeraydin" data-after="egitim-takvimi" href="https://omeraydin.coffee/">
+    <div class="t"><svg class="ic"><use href="#i-cap"/></svg>omeraydin.coffee <span class="arw">&#8599;</span></div>
+    <div class="d tr">Authorized SCA Trainer ve Q&nbsp;Instructor Ömer&nbsp;Aydın ile uluslararası kahve eğitimi</div>
+    <div class="d en">international coffee education with Ömer&nbsp;Aydın, Authorized SCA Trainer and Q&nbsp;Instructor</div>
+  </a>
+
   <div class="foot">
     <span class="tr">sınıflar &rarr; </span><span class="en">classes &rarr; </span><a href="https://www.coffeenutz.net/collections/egitimler">coffeenutz.net/egitimler</a>
     <div class="free">
@@ -222,7 +230,7 @@ body.align-title .faceq,body.align-all .faceq{text-align:center}
       <span class="en">You can use our apps free of charge for your scientific research.</span>
     </div>
     <div class="pills">
-      <span class="hpill" id="ver">v2026-12-23a</span>
+      <span class="hpill" id="ver">v2026-12-24a</span>
       <span class="hpill chip" onclick="location.href=location.pathname+'?v='+Date.now()"><span class="tr">Yenile</span><span class="en">Refresh</span></span>
       <span class="hpill chip" id="langBtn" onclick="setLang(document.body.classList.contains('lang-en')?'tr':'en')">EN</span>
     </div>

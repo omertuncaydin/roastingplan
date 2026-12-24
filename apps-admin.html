@@ -49,7 +49,7 @@ a.back{color:var(--accent);text-decoration:none;font-size:13px;font-weight:600}
 <body>
 <div class="wrap">
   <h1><span class="lr">CoffeeNutz</span> Apps Yöneticisi</h1>
-  <div class="pills"><span class="hpill" id="ver">v2026-12-23a</span><span class="hpill">apps.coffeenutz.net</span><span class="hpill" style="border-color:var(--accent);color:var(--accent);cursor:pointer" onclick="location.href=location.pathname+'?v='+Date.now()">Yenile</span></div>
+  <div class="pills"><span class="hpill" id="ver">v2026-12-24a</span><span class="hpill">apps.coffeenutz.net</span><span class="hpill" style="border-color:var(--accent);color:var(--accent);cursor:pointer" onclick="location.href=location.pathname+'?v='+Date.now()">Yenile</span></div>
   <p class="sub">Ön kapıdaki kart sırası ve görünürlük. &#8801; tutup sürükleyerek sırala, gözle gizle, Kaydet ile yayınla; ziyaretçiler anında yeni düzeni görür.</p>
   <div id="auth">Yazmak için Guide hesabınla giriş gerekli. <a href="/roast-guide" target="_blank">Guide'ı aç, giriş yap</a>, sonra bu sayfayı yenile.</div>
   <div id="list"></div>
@@ -87,7 +87,8 @@ const APPS=[
  {id:'zine',         nm:'CoffeeNutz Zine', d:'dergi rafı', b:'Z', c:'#9a5b8f'},
  {id:'grupal',       nm:'Grup-Al', d:'yakında', b:'GA', c:'#b9742f'},
  {id:'abonelik',     nm:'Kahve Aboneliği', d:'abonelik.coffeenutz.net', b:'KA', c:'#c96f4a', after:'grupal'},   // v12-23a
- {id:'egitim-takvimi', nm:'Eğitim Takvimi', d:'sınıf takvimi (public)', b:'ET', c:'#7fb069'}
+ {id:'egitim-takvimi', nm:'Eğitim Takvimi', d:'sınıf takvimi (public)', b:'ET', c:'#7fb069'},
+ {id:'omeraydin',    nm:'omeraydin.coffee', d:'dünya çapında kahve eğitimi', b:'ÖA', c:'#6fa3c7', after:'egitim-takvimi'}   // v12-24a
 ];
 const BLOCKS=[
  {id:'announce', nm:'Duyuru Bandı', d:'Crack Listener BETA duyurusu (kartların üstündeki çerçeve)', b:'!', c:'#D8453B'}
