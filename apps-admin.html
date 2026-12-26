@@ -44,6 +44,16 @@ a.back{color:var(--accent);text-decoration:none;font-size:13px;font-weight:600}
 #alignbtns{display:flex;gap:6px;margin:4px 0 12px}
 #alignbtns button{background:#2e241c;border:1px solid var(--line);color:var(--muted);border-radius:9px;font-size:13px;padding:7px 12px;cursor:pointer}
 #alignbtns button.on{border-color:var(--gold);color:var(--gold)}
+/* v12-26b one list: four tabs, the groups, the categories */
+#tabs,.chips{display:flex;gap:7px;flex-wrap:wrap;margin:6px 0 8px}
+#tabs button,.chips button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}
+#tabs button.on,.chips button.on{background:var(--gold);border-color:var(--gold);color:#1a1410;font-weight:800}
+.glab{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:18px 2px 8px;display:flex;gap:10px;align-items:center}
+.glab::after{content:'';flex:1;height:1px;background:var(--line)}
+.rc{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-left:auto;flex:0 1 auto;max-width:100%}   /* the controls of a row stay together when the row wraps */
+.rc .mini{padding:0 9px}
+.none{color:var(--muted);font-size:12.5px;margin:0 2px 6px}
+select.catsel{background:#2e241c;border:1px solid var(--line);color:var(--accent);border-radius:8px;font-size:11.5px;padding:6px 4px;max-width:112px;flex:none;font-family:inherit}
 /* v12-26a who sees what */
 .row.rr{flex-wrap:wrap}
 .row.rr .nm{min-width:110px}
@@ -68,21 +78,20 @@ a.back{color:var(--accent);text-decoration:none;font-size:13px;font-weight:600}
 <body>
 <div class="wrap">
   <h1><span class="lr">CoffeeNutz</span> Apps Yöneticisi</h1>
-  <div class="pills"><span class="hpill" id="ver">v2026-12-26a</span><span class="hpill">apps.coffeenutz.net</span><span class="hpill" style="border-color:var(--accent);color:var(--accent);cursor:pointer" onclick="location.href=location.pathname+'?v='+Date.now()">Yenile</span></div>
-  <p class="sub">Ön kapıdaki kart sırası ve görünürlük. &#8801; tutup sürükleyerek sırala, gözle gizle, Kaydet ile yayınla; ziyaretçiler anında yeni düzeni görür.</p>
+  <div class="pills"><span class="hpill" id="ver">v2026-12-26b</span><span class="hpill">apps.coffeenutz.net</span><span class="hpill" style="border-color:var(--accent);color:var(--accent);cursor:pointer" onclick="location.href=location.pathname+'?v='+Date.now()">Yenile</span></div>
+  <p class="sub">Tek liste: her uygulama bir kez. &#8801; tutup sürükleyerek sırala, satırında kimin göreceğini seç, Kaydet ile yayınla; ziyaretçiler anında yeni düzeni görür.</p>
   <div id="auth">Yazmak için Guide hesabınla giriş gerekli. <a href="/roast-guide" target="_blank">Guide'ı aç, giriş yap</a>, sonra bu sayfayı yenile.</div>
-  <div id="list"></div>
-  <p class="sub" style="margin:16px 0 4px">Kim görür &middot; her uygulama için: herkes (ön kapıda açık), operatör (giriş yapan operatör ve sen), yalnız ben. Gizlemek uygulamayı kilitlemez; adresini bilen açar.</p>
   <div id="rnote"></div>
-  <div id="rights"></div>
-  <p class="sub" style="margin:16px 0 4px">Ön kapıda kartı olmayan uygulamalar &middot; giriş yapana görünür. &#8801; ile sırala, &#9998; ile adını, açıklamasını ve adresini değiştir.</p>
-  <div id="privlist"></div>
+  <div id="tabs"></div>
+  <div id="list"></div>
+  <p class="sub" style="margin:16px 0 4px">Uygulama ekle &middot; ön kapıda kartı olmayan bir uygulama. Önce yalnız sen görürsün; listede kimin göreceğini seçersin.</p>
   <div class="box" id="padd">
-    <span class="flab">Uygulama ekle &middot; ad (TR)</span><input id="p_nm">
+    <span class="flab">Ad (TR)</span><input id="p_nm">
     <span class="flab">Name (EN) &middot; boş kalabilir</span><input id="p_nm_en">
     <span class="flab">Açıklama (TR)</span><input id="p_d">
     <span class="flab">Description (EN) &middot; boş kalabilir</span><input id="p_d_en">
     <span class="flab">Adres &middot; https:// ile başlar</span><input id="p_href" placeholder="https://guide.coffeenutz.net/...">
+    <span class="flab">Kategori &middot; var olanı ya da yeni bir ad; boş kalabilir</span><input id="p_cat" list="catlist"><datalist id="catlist"></datalist>
     <button class="mini" id="p_add">Ekle</button><span class="err" id="p_err"></span>
   </div>
   <p class="sub" style="margin:16px 0 4px">Operatör hesapları &middot; bu e-postayla giriş yapan operatördür. Hesap önce Guide'da açılmış olmalı.</p>
@@ -104,8 +113,6 @@ a.back{color:var(--accent);text-decoration:none;font-size:13px;font-weight:600}
     <label class="flab" for="f_sub_tr">Alt başlık (TR)</label><input id="f_sub_tr">
     <label class="flab" for="f_sub_en">Subheading (EN)</label><input id="f_sub_en">
   </div>
-  <p class="sub" style="margin:16px 0 4px">Kullanıcı yüzleri · her yüz için kart sırası ve görünürlük (göz = o yüzde gizle); ön kapıdaki "Kahvenin neresindesin?" seçimi</p>
-  <div id="faces"></div>
   <p class="sub"><a class="back" href="/hub">&#8592; Hub</a></p>
 </div>
 <div id="bar"><div class="in"><button id="save" disabled>Kaydet · Yayınla</button><span id="st">yükleniyor...</span></div></div>
@@ -146,146 +153,134 @@ function placeNew(list){ APPS.forEach(a=>{ if(list.includes(a.id)) return; const
 const DEF={align:'left',head:{tr:'Kahveyi farklı düşünüyoruz!',en:'We think about coffee differently.'},sub:{tr:"CoffeeNutz'ın geliştirdiği tüm kahve uygulamalarını burada bulabilirsiniz.",en:'All the coffee apps CoffeeNutz builds, in one place.'}};
 let ALIGN=DEF.align, HEAD=Object.assign({},DEF.head), SUB=Object.assign({},DEF.sub);
 const $=id=>document.getElementById(id);
-function render(){
-  const map={}; APPS.forEach(a=>map[a.id]=a);
-  $('list').innerHTML=ORDER.filter(id=>map[id]).map(id=>{
-    const a=map[id], hid=HIDDEN.includes(id);
-    return '<div class="row appr'+(hid?' hid':'')+'" data-id="'+id+'">'
-      +'<span class="grip">&#8801;</span>'
-      +'<div class="badge" style="background:'+a.c+'">'+a.b+'</div>'
-      +'<div class="nm"><b>'+a.nm+'</b><span>'+a.d+'</span></div>'
-      +'<div class="ctl"><button class="eye'+(hid?' off':'')+'" data-a="eye">&#128065;</button></div></div>';
-  }).join('')
-  +'<p class="sub" style="margin:16px 0 8px">Bloklar &middot; sayfa b&ouml;l&uuml;mleri</p>'
-  +BLOCKS.map(a=>{
-    const hid=HIDDEN.includes(a.id);
-    return '<div class="row'+(hid?' hid':'')+'" data-id="'+a.id+'">'
-      +'<div class="badge" style="background:'+a.c+'">'+a.b+'</div>'
-      +'<div class="nm"><b>'+a.nm+'</b><span>'+a.d+'</span></div>'
-      +'<div class="ctl"><button class="eye'+(hid?' off':'')+'" data-a="eye">&#128065;</button></div></div>';
-  }).join('');
-}
-function renderFaces(){
-  const map={}; APPS.forEach(a=>map[a.id]=a);
-  $('faces').innerHTML=['roa','cup','ent'].map(k=>{
-    FACES[k]=placeNew((FACES[k]||[]).filter(id=>map[id]));
-    return '<p class="sub" style="margin:10px 0 6px"><b>'+FACENM[k]+'</b></p><div class="facewrap" data-face="'+k+'">'+FACES[k].map(id=>{
-      const a=map[id];
-      const fh=(FACEHIDE[k]||[]).includes(id);
-      return '<div class="row'+(fh?' hid':'')+'" data-face="'+k+'" data-id="'+id+'" style="padding:8px 12px">'
-        +'<span class="grip">&#8801;</span>'
-        +'<div class="badge" style="background:'+a.c+';width:30px;height:30px;flex-basis:30px;font-size:12px">'+a.b+'</div>'
-        +'<div class="nm"><b style="font-size:13.5px">'+a.nm+'</b></div>'
-        +'<div class="ctl"><button class="eye'+(fh?' off':'')+'" data-a="feye">&#128065;</button></div></div>';
-    }).join('')+'</div>';
-  }).join('');
-}
-// ---- v12-26a who sees what. AUD: public cards set to operator ('op') or only me ('me'); a card not named is for everyone.
-// PRIV: the apps without a public card (table apps_private), null while they could not be read. OPS: the operator accounts.
-let AUD={}, PUBRAW=[], PRIV=null, OPS=[], OPADD=[], OPDEL=[], PDIRTY={}, CANR=false;
+// ---- v12-26b one list. Tab "Tümü": every app once, in three groups by who sees it (the three settings in its row move it).
+// A face tab: the public cards in that face's order, with the eye that hides a card in that face.
+// AUD: public cards set to operator ('op') or only me ('me'); a card not named is for everyone. PRIV: the apps without a public
+// card (table apps_private), null while they could not be read. OPS: the operator accounts. HASCAT: the table has its category column.
+let AUD={}, PUBRAW=[], PRIV=null, OPS=[], OPADD=[], OPDEL=[], PDIRTY={}, CANR=false, HASCAT=true, TAB='all', CATF='';
+const MAP={}; APPS.forEach(a=>MAP[a.id]=a);
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const AUDS=[['all','herkes'],['op','operatör'],['me','yalnız ben']];
 const seg=(v)=>'<div class="seg">'+AUDS.map(x=>'<button data-aud="'+x[0]+'"'+(x[0]===v?' class="on"':'')+(CANR?'':' disabled')+'>'+x[1]+'</button>').join('')+'</div>';
 const initials=nm=>{ const w=String(nm||'').trim().split(/\s+/).filter(Boolean); return ((w[0]||'?').charAt(0)+(w.length>1?w[1].charAt(0):'')).toLocaleUpperCase('tr'); };
 const unsaved=()=>{ $('st').textContent='kaydedilmedi · unsaved'; };
-function renderRights(){
-  const map={}; APPS.forEach(a=>map[a.id]=a);
-  $('rights').innerHTML=ORDER.filter(id=>map[id]).map(id=>{ const a=map[id];
-    return '<div class="row rr" data-id="'+id+'"><div class="badge" style="background:'+a.c+'">'+a.b+'</div><div class="nm"><b>'+a.nm+'</b><span>'+a.d+'</span></div>'+seg(AUD[id]||'all')+'</div>'; }).join('');
-  const open={}; [].forEach.call(document.querySelectorAll('#privlist .row.open'),r=>open[r.dataset.id]=1);
-  $('privlist').innerHTML=(PRIV||[]).slice().sort((x,y)=>x.pos-y.pos).map(p=>
-    '<div class="row rr pr'+(open[p.id]?' open':'')+'" data-id="'+esc(p.id)+'"><span class="grip">&#8801;</span><div class="badge" style="background:#8a6d3b">'+esc(initials(p.nm))+'</div>'
-    +'<div class="nm"><b>'+esc(p.nm)+'</b><span>'+esc(String(p.href||'').replace(/^https:\/\//,''))+'</span></div>'+seg(p.aud)
-    +'<button class="mini" data-a="edit"'+(CANR?'':' disabled')+'>&#9998;</button>'
-    +'<div class="pedit">'+[['nm','Ad (TR)'],['nm_en','Name (EN)'],['d','Açıklama (TR)'],['d_en','Description (EN)'],['href','Adres']].map(f=>'<span class="flab">'+f[1]+'</span><input data-f="'+f[0]+'" value="'+esc(p[f[0]])+'">').join('')+'</div></div>').join('');
+const audOf=id=>(AUD[id]==='op'||AUD[id]==='me')?AUD[id]:'all';
+const byPos=()=>(PRIV||[]).slice().sort((x,y)=>x.pos-y.pos);
+const cats=()=>{ const l=[]; byPos().forEach(p=>{ if(p.cat&&!l.includes(p.cat)) l.push(p.cat); }); return l; };
+const eyeBtn=(off,a)=>'<div class="ctl"><button class="eye'+(off?' off':'')+'" data-a="'+a+'">&#128065;</button></div>';
+function pubRow(id){ const a=MAP[id], hid=HIDDEN.includes(id);
+  return '<div class="row rr appr'+(hid?' hid':'')+'" data-id="'+id+'"><span class="grip">&#8801;</span><div class="badge" style="background:'+a.c+'">'+a.b+'</div>'
+    +'<div class="nm"><b>'+a.nm+'</b><span>'+a.d+(hid?' &middot; gözle gizli':'')+'</span></div>'+seg(audOf(id))+'</div>'; }
+function privRow(p,open){ const C=cats();
+  return '<div class="row rr pr'+(open?' open':'')+'" data-id="'+esc(p.id)+'"><span class="grip">&#8801;</span><div class="badge" style="background:#8a6d3b">'+esc(initials(p.nm))+'</div>'
+    +'<div class="nm"><b>'+esc(p.nm)+'</b><span>'+esc(String(p.href||'').replace(/^https:\/\//,''))+'</span></div>'
+    +'<div class="rc">'+(HASCAT?'<select class="catsel"'+(CANR?'':' disabled')+'><option value="">kategori yok</option>'+C.map(c=>'<option'+(c===p.cat?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select>':'')
+    +seg(p.aud)+'<button class="mini" data-a="edit"'+(CANR?'':' disabled')+'>&#9998;</button></div>'
+    +'<div class="pedit">'+[['nm','Ad (TR)'],['nm_en','Name (EN)'],['d','Açıklama (TR)'],['d_en','Description (EN)'],['href','Adres']].concat(HASCAT?[['cat','Kategori · yeni bir ad da yazabilirsin']]:[]).map(f=>'<span class="flab">'+f[1]+'</span><input data-f="'+f[0]+'"'+(f[0]==='cat'?' list="catlist"':'')+' value="'+esc(p[f[0]])+'">').join('')+'</div></div>'; }
+function render(){
+  $('tabs').innerHTML=[['all','Tümü'],['ent','Meraklı'],['roa','Kavurucu'],['cup','Tadımcı']].map(t=>'<button data-tab="'+t[0]+'"'+(TAB===t[0]?' class="on"':'')+'>'+t[1]+'</button>').join('');
+  const open={}; [].forEach.call(document.querySelectorAll('#list .row.open'),r=>open[r.dataset.id]=1);
+  let h='';
+  if(TAB==='all'){
+    const C=cats(), bare=byPos().some(p=>!p.cat&&p.aud!=='all'); if(CATF&&CATF!=='-'&&!C.includes(CATF)) CATF=''; if(CATF==='-'&&!bare) CATF='';
+    const inCat=p=>!CATF||(CATF==='-'?!p.cat:p.cat===CATF);
+    const grp=(aud,title)=>{ const pubs=ORDER.filter(id=>MAP[id]&&audOf(id)===aud), ps=byPos().filter(p=>p.aud===aud&&(aud==='all'||inCat(p)));
+      return '<div class="glab">'+title+'</div><div class="sortp" data-aud="'+aud+'">'+pubs.map(pubRow).join('')+'</div><div class="sortq" data-aud="'+aud+'">'+ps.map(p=>privRow(p,open[p.id])).join('')+'</div>'+((pubs.length+ps.length)?'':'<div class="none">yok</div>'); };
+    h+=grp('all','herkes &middot; ön kapıdaki kartlar');
+    if(HASCAT&&PRIV&&(C.length+(bare?1:0))>=2) h+='<div class="glab">kategori &middot; kartı olmayan uygulamaları süzer</div><div class="chips" id="catf">'+[['','Tümü']].concat(C.map(c=>[c,c]),bare?[['-','kategorisiz']]:[]).map(c=>'<button data-cat="'+esc(c[0])+'"'+(c[0]===CATF?' class="on"':'')+'>'+esc(c[1])+'</button>').join('')+'</div>';
+    h+=grp('op','operatör de görür')+grp('me','yalnız ben');
+    h+='<p class="sub" style="margin:16px 0 8px">Bloklar &middot; sayfa b&ouml;l&uuml;mleri</p>'+BLOCKS.map(a=>{ const hid=HIDDEN.includes(a.id);
+      return '<div class="row blk'+(hid?' hid':'')+'" data-id="'+a.id+'"><div class="badge" style="background:'+a.c+'">'+a.b+'</div><div class="nm"><b>'+a.nm+'</b><span>'+a.d+'</span></div>'+eyeBtn(hid,'eye')+'</div>'; }).join('');
+  }else{ const k=TAB; FACES[k]=placeNew((FACES[k]||[]).filter(id=>MAP[id]));
+    h+='<p class="sub" style="margin:2px 0 10px"><b>'+FACENM[k]+'</b> &middot; yalnız "herkes" kartları. &#8801; ile sırala, gözle bu yüzde gizle.</p><div class="sortf" data-face="'+k+'">'
+      +FACES[k].filter(id=>audOf(id)==='all'&&!HIDDEN.includes(id)).map(id=>{ const a=MAP[id], fh=(FACEHIDE[k]||[]).includes(id);
+        return '<div class="row frow'+(fh?' hid':'')+'" data-id="'+id+'"><span class="grip">&#8801;</span><div class="badge" style="background:'+a.c+'">'+a.b+'</div><div class="nm"><b>'+a.nm+'</b><span>'+a.d+'</span></div>'+eyeBtn(fh,'feye')+'</div>'; }).join('')+'</div>'; }
+  $('list').innerHTML=h;
+  $('catlist').innerHTML=cats().map(c=>'<option value="'+esc(c)+'">').join('');
   $('oplist').innerHTML=OPS.map(m=>'<div class="row'+(OPDEL.includes(m)?' gone':'')+'" data-m="'+esc(m)+'"><div class="nm"><b style="font-size:13.5px">'+esc(m)+'</b><span>'+(OPDEL.includes(m)?'Kaydet ile kaldırılır':'operatör')+'</span></div><button class="mini" data-a="oprm">'+(OPDEL.includes(m)?'geri al':'kaldır')+'</button></div>').join('')
     +OPADD.map(m=>'<div class="row" data-m="'+esc(m)+'"><div class="nm"><b style="font-size:13.5px">'+esc(m)+'</b><span>Kaydet ile eklenir</span></div><button class="mini" data-a="opun">vazgeç</button></div>').join('');
   ['p_add','o_add'].forEach(id=>{ $(id).disabled=!CANR; });
-  const L=$('privlist'); if(window.Sortable&&CANR){ if(L._sort){ try{ L._sort.destroy(); }catch(e){} }
-    L._sort=Sortable.create(L,{handle:'.grip',animation:150,draggable:'.row.pr',ghostClass:'drag-ghost',chosenClass:'drag-lift',onEnd:function(){
-      [].slice.call(L.querySelectorAll('.row.pr')).forEach(function(r,i){ const p=PRIV.find(x=>x.id===r.dataset.id); if(p&&p.pos!==(i+1)*10){ p.pos=(i+1)*10; PDIRTY[p.id]=1; } });
-      renderRights(); unsaved(); }}); }
+  initSorts();
 }
-$('rights').addEventListener('click',e=>{ const b=e.target.closest('button[data-aud]'); if(!b||!CANR) return; const id=e.target.closest('.row').dataset.id;
-  if(b.dataset.aud==='all') delete AUD[id]; else AUD[id]=b.dataset.aud; renderRights(); unsaved(); });
-$('privlist').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!CANR) return; const row=e.target.closest('.row'), p=PRIV.find(x=>x.id===row.dataset.id); if(!p) return;
+// a part of a list in a new order, written back into the whole list at the places that part had
+const merge=(whole,part)=>{ let i=0; return whole.map(x=>part.includes(x)?part[i++]:x); };
+function initSorts(){
+  if(!window.Sortable) return;
+  const ids=el=>[].slice.call(el.querySelectorAll('.row')).map(r=>r.dataset.id), opt=(el,fn)=>Sortable.create(el,{handle:'.grip',animation:150,draggable:'.row',ghostClass:'drag-ghost',chosenClass:'drag-lift',onEnd:function(){ fn(ids(el)); render(); unsaved(); }});
+  [].forEach.call(document.querySelectorAll('#list .sortp'),el=>{ el._sort=opt(el,l=>{ ORDER=merge(ORDER,l); }); });
+  [].forEach.call(document.querySelectorAll('#list .sortf'),el=>{ el._sort=opt(el,l=>{ FACES[el.dataset.face]=merge(FACES[el.dataset.face],l); }); });
+  if(CANR) [].forEach.call(document.querySelectorAll('#list .sortq'),el=>{ el._sort=opt(el,l=>{ const ps=l.map(id=>PRIV.find(p=>p.id===id)), at=ps.map(p=>p.pos).sort((x,y)=>x-y);
+    ps.forEach((p,i)=>{ if(p.pos!==at[i]){ p.pos=at[i]; PDIRTY[p.id]=1; } }); }); });
+}
+$('tabs').addEventListener('click',e=>{ const b=e.target.closest('button[data-tab]'); if(!b) return; TAB=b.dataset.tab; render(); });
+$('list').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.cat!=null&&b.closest('#catf')){ CATF=b.dataset.cat; render(); return; }
+  const row=b.closest('.row'); if(!row) return; const id=row.dataset.id;
+  if(b.dataset.a==='eye'){ HIDDEN.includes(id)?HIDDEN.splice(HIDDEN.indexOf(id),1):HIDDEN.push(id); render(); unsaved(); return; }
+  if(b.dataset.a==='feye'){ const h=FACEHIDE[TAB]||(FACEHIDE[TAB]=[]); h.includes(id)?h.splice(h.indexOf(id),1):h.push(id); render(); unsaved(); return; }
+  if(!CANR) return;
+  if(row.classList.contains('appr')&&b.dataset.aud){ if(b.dataset.aud==='all') delete AUD[id]; else AUD[id]=b.dataset.aud; if(HIDDEN.includes(id)) HIDDEN.splice(HIDDEN.indexOf(id),1); render(); unsaved(); return; }
+  const p=PRIV.find(x=>x.id===id); if(!p) return;
   if(b.dataset.a==='edit'){ row.classList.toggle('open'); return; }
-  if(b.dataset.aud){ p.aud=b.dataset.aud; PDIRTY[p.id]=1; renderRights(); unsaved(); } });
-$('privlist').addEventListener('input',e=>{ const i=e.target.closest('input[data-f]'); if(!i||!CANR) return; const row=e.target.closest('.row'), p=PRIV.find(x=>x.id===row.dataset.id); if(!p) return;
+  if(b.dataset.aud){ p.aud=b.dataset.aud; PDIRTY[p.id]=1; render(); unsaved(); } });
+$('list').addEventListener('change',e=>{ const s=e.target.closest('select.catsel'); if(!s||!CANR) return; const p=PRIV.find(x=>x.id===s.closest('.row').dataset.id); if(!p) return;
+  p.cat=s.value||null; PDIRTY[p.id]=1; render(); unsaved(); });
+$('list').addEventListener('input',e=>{ const i=e.target.closest('input[data-f]'); if(!i||!CANR) return; const row=e.target.closest('.row'), p=PRIV.find(x=>x.id===row.dataset.id); if(!p) return;
   const f=i.dataset.f, v=i.value.trim(); p[f]=(f==='nm'||f==='href')?v:(v||null); PDIRTY[p.id]=1; unsaved();
   if(f==='nm') row.querySelector('.nm b').textContent=v; if(f==='href') row.querySelector('.nm span').textContent=v.replace(/^https:\/\//,''); });
+// a category typed into a row's field shows in the pills and menus once the field is left
+$('list').addEventListener('focusout',e=>{ if(e.target.matches&&e.target.matches('input[data-f="cat"]')) render(); });
 const slug=t=>String(t).toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ö/g,'o').replace(/ç/g,'c').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 $('p_add').addEventListener('click',()=>{ if(!CANR) return; const v=id=>$(id).value.trim(), nm=v('p_nm'), href=v('p_href');
   if(!nm){ $('p_err').textContent='Ad gerekli.'; return; } if(!/^https:\/\/[^\s]+$/.test(href)){ $('p_err').textContent='Adres https:// ile başlamalı.'; return; }
   let id=slug(nm)||'app', n=2; const taken=x=>PRIV.some(p=>p.id===x)||APPS.some(a=>a.id===x); const base=id; while(taken(id)) id=base+'-'+(n++);
-  PRIV.push({id:id,nm:nm,nm_en:v('p_nm_en')||null,d:v('p_d')||null,d_en:v('p_d_en')||null,href:href,aud:'me',pos:PRIV.reduce((m,p)=>Math.max(m,p.pos),0)+10}); PDIRTY[id]=1;
-  ['p_nm','p_nm_en','p_d','p_d_en','p_href'].forEach(i=>$(i).value=''); $('p_err').textContent=''; renderRights(); unsaved(); });
+  PRIV.push({id:id,nm:nm,nm_en:v('p_nm_en')||null,d:v('p_d')||null,d_en:v('p_d_en')||null,href:href,cat:HASCAT?(v('p_cat')||null):null,aud:'me',pos:PRIV.reduce((m,p)=>Math.max(m,p.pos),0)+10}); PDIRTY[id]=1;
+  ['p_nm','p_nm_en','p_d','p_d_en','p_href','p_cat'].forEach(i=>$(i).value=''); $('p_err').textContent=''; TAB='all'; CATF=''; render(); unsaved(); });
 $('o_add').addEventListener('click',()=>{ if(!CANR) return; const m=$('o_mail').value.trim().toLowerCase();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){ $('o_err').textContent='Geçerli bir e-posta yaz.'; return; }
   if(OPS.includes(m)||OPADD.includes(m)){ $('o_err').textContent='Bu hesap listede.'; return; }
-  OPADD.push(m); $('o_mail').value=''; $('o_err').textContent=''; renderRights(); unsaved(); });
+  OPADD.push(m); $('o_mail').value=''; $('o_err').textContent=''; render(); unsaved(); });
 $('oplist').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!CANR) return; const m=e.target.closest('.row').dataset.m;
   if(b.dataset.a==='oprm'){ OPDEL.includes(m)?OPDEL.splice(OPDEL.indexOf(m),1):OPDEL.push(m); } if(b.dataset.a==='opun') OPADD=OPADD.filter(x=>x!==m);
-  renderRights(); unsaved(); });
+  render(); unsaved(); });
 // what the front door needs of the rights: the audiences of its cards, and the apps set to everyone (they are public, so they travel with the saved config)
 function rightsCfg(){ const aud={}; APPS.forEach(a=>{ if(AUD[a.id]==='op'||AUD[a.id]==='me') aud[a.id]=AUD[a.id]; });
   const pub=PRIV?PRIV.filter(p=>p.aud==='all').sort((x,y)=>x.pos-y.pos).map(p=>({id:p.id,nm:p.nm,nm_en:p.nm_en||null,d:p.d||null,d_en:p.d_en||null,href:p.href})):PUBRAW;
   return {aud:aud,pub:pub}; }
 async function loadRights(signedIn){
-  const note=t=>{ $('rnote').style.display=t?'block':'none'; $('rnote').textContent=t||''; };
-  CANR=false; PRIV=null; OPS=[];
+  const notes=[]; CANR=false; PRIV=null; OPS=[]; HASCAT=true;
   if(signedIn){ const r=await sb.rpc('apps_role');
-    if(r.error) note('Bu bölüm için veritabanı betiği (apps-roles.sql) bir kez çalıştırılmalı. O zamana kadar burada bir şey değişmez.');
-    else if(r.data!=='admin') note('Bu bölümü yalnız admin değiştirir.');
-    else{ const p=await sb.from('apps_private').select('id,nm,nm_en,d,d_en,href,aud,pos').order('pos'), o=await sb.from('apps_roles').select('email').order('email');
-      if(p.error||o.error) note('Okunamadı: '+((p.error||o.error).message||''));
-      else{ PRIV=p.data||[]; OPS=(o.data||[]).map(x=>x.email); CANR=true; note(''); } } }
-  OPADD=[]; OPDEL=[]; PDIRTY={}; renderRights();
+    if(r.error) notes.push('Kim görür ayarı için veritabanı betiği (apps-roles.sql) bir kez çalıştırılmalı. O zamana kadar ayarlar değişmez.');
+    else if(r.data!=='admin') notes.push('Kim göreceğini yalnız admin değiştirir.');
+    else{ const F='id,nm,nm_en,d,d_en,href,aud,pos'; let p=await sb.from('apps_private').select(F+',cat').order('pos');
+      if(p.error){ p=await sb.from('apps_private').select(F).order('pos'); if(!p.error){ HASCAT=false; notes.push('Kategoriler için veritabanı betiği (apps-cats.sql) bir kez çalıştırılmalı.'); } }
+      const o=await sb.from('apps_roles').select('email').order('email');
+      if(p.error||o.error) notes.push('Okunamadı: '+((p.error||o.error).message||''));
+      else{ PRIV=p.data||[]; OPS=(o.data||[]).map(x=>x.email); CANR=true; } } }
+  OPADD=[]; OPDEL=[]; PDIRTY={};
+  // the eye of the main list is gone: a card that was hidden for everyone becomes "only me" (he sees it signed in, nobody else does); it holds from the next "Kaydet"
+  if(CANR){ const was=HIDDEN.filter(id=>MAP[id]); if(was.length){ was.forEach(id=>{ AUD[id]='me'; }); HIDDEN=HIDDEN.filter(id=>!MAP[id]);
+    notes.push('Gözle gizlenmiş '+was.map(id=>MAP[id].nm).join(', ')+' artık "yalnız ben": giriş yapınca sen görürsün, başkası görmez. Kaydet ile geçerli olur.'); unsaved(); } }
+  $('rnote').style.display=notes.length?'block':'none'; $('rnote').textContent=notes.join(' ');
+  render();
 }
 // writes the changed apps and the operator accounts; gives the first error or nothing
 async function saveRights(){
   if(!CANR) return null;
   const bad=PRIV.find(p=>PDIRTY[p.id]&&(!p.nm||!/^https:\/\/[^\s]+$/.test(p.href||''))); if(bad) return {message:'"'+(bad.nm||bad.id)+'": ad ve https:// ile başlayan adres gerekli'};
-  const rows=PRIV.filter(p=>PDIRTY[p.id]).map(p=>({id:p.id,nm:p.nm,nm_en:p.nm_en||null,d:p.d||null,d_en:p.d_en||null,href:p.href,aud:p.aud,pos:p.pos,updated_at:new Date().toISOString()}));
+  const rows=PRIV.filter(p=>PDIRTY[p.id]).map(p=>{ const r={id:p.id,nm:p.nm,nm_en:p.nm_en||null,d:p.d||null,d_en:p.d_en||null,href:p.href,aud:p.aud,pos:p.pos,updated_at:new Date().toISOString()}; if(HASCAT) r.cat=p.cat||null; return r; });
   if(rows.length){ const r=await sb.from('apps_private').upsert(rows); if(r.error) return r.error; PDIRTY={}; }
   if(OPADD.length){ const r=await sb.from('apps_roles').insert(OPADD.map(m=>({email:m}))); if(r.error) return r.error; OPS=OPS.concat(OPADD).sort(); OPADD=[]; }
   if(OPDEL.length){ const r=await sb.from('apps_roles').delete().in('email',OPDEL); if(r.error) return r.error; OPS=OPS.filter(m=>!OPDEL.includes(m)); OPDEL=[]; }
-  renderRights(); return null;
+  render(); return null;
 }
 function paintLook(){
   [].forEach.call(document.querySelectorAll('#alignbtns button'),b=>b.classList.toggle('on',b.dataset.al===ALIGN));
   $('f_head_tr').value=HEAD.tr; $('f_head_en').value=HEAD.en; $('f_sub_tr').value=SUB.tr; $('f_sub_en').value=SUB.en;
 }
-$('alignbtns').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; ALIGN=b.dataset.al; paintLook(); $('st').textContent='kaydedilmedi · unsaved'; });
+$('alignbtns').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; ALIGN=b.dataset.al; paintLook(); unsaved(); });
 ['f_head_tr','f_head_en','f_sub_tr','f_sub_en'].forEach(id=>{ $(id).addEventListener('input',()=>{
-  HEAD={tr:$('f_head_tr').value,en:$('f_head_en').value}; SUB={tr:$('f_sub_tr').value,en:$('f_sub_en').value};
-  $('st').textContent='kaydedilmedi · unsaved'; }); });
-$('faces').addEventListener('click',e=>{
-  const b=e.target.closest('button'); if(!b) return;
-  const row=e.target.closest('.row'), k=row.dataset.face, id=row.dataset.id;
-  if(b.dataset.a==='feye'){ const h=FACEHIDE[k]||(FACEHIDE[k]=[]); h.includes(id)?h.splice(h.indexOf(id),1):h.push(id); }
-  renderFaces(); initSorts(); $('st').textContent='kaydedilmedi · unsaved';
-});
-$('list').addEventListener('click',e=>{
-  const b=e.target.closest('button'); if(!b) return;
-  const row=e.target.closest('.row'), id=row.dataset.id;
-  if(b.dataset.a==='eye'){ HIDDEN.includes(id)?HIDDEN.splice(HIDDEN.indexOf(id),1):HIDDEN.push(id); }
-  render(); initSorts(); $('st').textContent='kaydedilmedi · unsaved';
-});
-function initSorts(){
-  if(!window.Sortable) return;
-  const L=$('list');
-  if(L){ if(L._sort){ try{ L._sort.destroy(); }catch(e){} }
-    L._sort=Sortable.create(L,{handle:'.grip',animation:150,draggable:'.row.appr',ghostClass:'drag-ghost',chosenClass:'drag-lift',onEnd:function(){
-      ORDER=[].slice.call(L.querySelectorAll('.row.appr')).map(function(r){ return r.dataset.id; });
-      render(); renderRights(); initSorts(); $('st').textContent='kaydedilmedi · unsaved'; }}); }
-  [].slice.call(document.querySelectorAll('#faces .facewrap')).forEach(function(w){
-    if(w._sort){ try{ w._sort.destroy(); }catch(e){} }
-    w._sort=Sortable.create(w,{handle:'.grip',animation:150,draggable:'.row',ghostClass:'drag-ghost',chosenClass:'drag-lift',onEnd:function(){
-      const k=w.dataset.face;
-      FACES[k]=[].slice.call(w.querySelectorAll('.row')).map(function(r){ return r.dataset.id; });
-      renderFaces(); initSorts(); $('st').textContent='kaydedilmedi · unsaved'; }}); });
-}
+  HEAD={tr:$('f_head_tr').value,en:$('f_head_en').value}; SUB={tr:$('f_sub_tr').value,en:$('f_sub_en').value}; unsaved(); }); });
 async function load(){
   try{
     const {data}=await sb.from('apps_config').select('cfg').eq('id',1).maybeSingle();
@@ -296,11 +291,12 @@ async function load(){
       if(data.cfg.facehide){ ['roa','cup','ent'].forEach(k=>{ if(Array.isArray(data.cfg.facehide[k])) FACEHIDE[k]=data.cfg.facehide[k].slice(); }); }
       if(data.cfg.aud&&typeof data.cfg.aud==='object') AUD=Object.assign({},data.cfg.aud); if(Array.isArray(data.cfg.pub)) PUBRAW=data.cfg.pub.slice(); }
   }catch(e){}
-  render(); renderFaces(); paintLook(); initSorts(); renderRights();
+  ['roa','cup','ent'].forEach(k=>{ FACES[k]=placeNew((FACES[k]||[]).filter(id=>MAP[id])); });
+  render(); paintLook();
   const {data:s}=await sb.auth.getSession();
-  await loadRights(!!(s&&s.session));
   if(s&&s.session){ $('save').disabled=false; $('st').textContent='hazır · '+(s.session.user.email||''); }
   else{ $('auth').style.display='block'; $('st').textContent='salt okunur · read-only'; }
+  await loadRights(!!(s&&s.session));
 }
 $('save').addEventListener('click',async()=>{
   $('save').disabled=true; $('st').textContent='kaydediliyor...';

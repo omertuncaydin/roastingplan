@@ -74,6 +74,9 @@ a.card.soon:hover{border-color:var(--line)}
 .audhidden{display:none!important}   /* v12-26a: a card whose audience is not this visitor */
 .privlab{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--soft);font-weight:700;margin:22px 4px 10px;display:flex;align-items:center;gap:10px}
 .privlab::after{content:'';flex:1;height:1px;background:var(--line)}
+.catrow{display:flex;gap:7px;flex-wrap:wrap;margin:22px 0 0}
+.catp{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:700;color:var(--soft);cursor:pointer;display:inline-flex;align-items:center}
+.catp.on{border-color:var(--terra);color:var(--terra);background:var(--terraSoft)}
 #who{border-color:var(--terra);color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:340px){ #gate{padding-left:8px;padding-right:8px} }   /* the four pills stay on one line on the narrowest phones */
 #gateSheet{display:none;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:11;max-width:420px;margin:0 auto;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 12px 30px rgba(90,70,40,.3);font-size:13px;line-height:1.6}
@@ -247,7 +250,7 @@ body.align-title .faceq,body.align-all .faceq{text-align:center}
       <span class="en">You can use our apps free of charge for your scientific research.</span>
     </div>
     <div class="pills">
-      <span class="hpill" id="ver">v2026-12-26a</span>
+      <span class="hpill" id="ver">v2026-12-26b</span>
       <span class="hpill chip" onclick="location.href=location.pathname+'?v='+Date.now()"><span class="tr">Yenile</span><span class="en">Refresh</span></span>
       <span class="hpill chip" id="langBtn" onclick="setLang(document.body.classList.contains('lang-en')?'tr':'en')">EN</span>
       <span class="hpill" id="who" style="display:none"></span>
@@ -365,7 +368,8 @@ window.applyAppsConfig=applyAppsConfig;
    (apps_private; the database decides what an account may read, this page only shows it). Hiding a card locks nothing:
    an app that has to be closed carries its own sign-in. */
 var SB='https://efjvfggwnhqkunjvoyjb.supabase.co', SBK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmanZmZ2d3bmhxa3VuanZveWpiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIzMTA5MDEsImV4cCI6MjA5Nzg4NjkwMX0.A42X5lr8bYarJZVjPmfb45oyVnWYREODF4a6Y7i_tDA', GKEY='cnAppsGate';
-var AUD={}, PUB=[], ROLE=null, MAIL='', PRIV=[];
+var AUD={}, PUB=[], ROLE=null, MAIL='', PRIV=[], CATF='';
+try{ CATF=localStorage.getItem('cnAppsCat')||''; }catch(e){}
 function gSes(){ try{ return JSON.parse(localStorage.getItem(GKEY)||'null'); }catch(e){ return null; } }
 function gKeep(j){ var s=j?{a:j.access_token,r:j.refresh_token,x:Math.floor(Date.now()/1000)+(j.expires_in||3600),m:(j.user&&j.user.email)||''}:null;
   try{ if(s) localStorage.setItem(GKEY,JSON.stringify(s)); else localStorage.removeItem(GKEY); }catch(e){} return s; }
@@ -380,7 +384,13 @@ function paintGate(){
   /* public cards: one set to "operator" shows to operators and the admin, one set to "only me" to the admin */
   [].slice.call(document.querySelectorAll('[data-app]')).forEach(function(e){ var a=AUD[e.getAttribute('data-app')];
     e.classList.toggle('audhidden',(a==='op'&&!ROLE)||(a==='me'&&ROLE!=='admin')); });
-  var h=PUB.map(privCard).join(''), op=PRIV.filter(function(a){return a.aud==='op';}), me=PRIV.filter(function(a){return a.aud==='me';});
+  /* v12-26b categories: a pill for each category of the apps this account sees (when there are two or more); one pill shows that category only */
+  var mine=PRIV.filter(function(a){return a.aud==='op'||(a.aud==='me'&&ROLE==='admin');}), cats=[], bare=false;
+  mine.forEach(function(a){ if(a.cat){ if(cats.indexOf(a.cat)<0) cats.push(a.cat); } else bare=true; });
+  if(ROLE&&CATF&&cats.indexOf(CATF)<0) CATF='';   /* a kept choice this account has no app for */
+  var inCat=function(a){ return !CATF||a.cat===CATF; };
+  var h=PUB.map(privCard).join(''), op=mine.filter(function(a){return a.aud==='op'&&inCat(a);}), me=mine.filter(function(a){return a.aud==='me'&&inCat(a);});
+  if(ROLE&&cats.length+(bare?1:0)>=2) h+='<div class="catrow">'+[''].concat(cats).map(function(c){ return '<span class="catp'+(c===CATF?' on':'')+'" data-cat="'+esc(c)+'">'+(c?esc(c):'<span class="tr">Tümü</span><span class="en">All</span>')+'</span>'; }).join('')+'</div>';
   if(ROLE==='admin'){ if(op.length) h+=privLab('operatör de görür','operators see these too')+op.map(privCard).join(''); if(me.length) h+=privLab('yalnız sen','only you')+me.map(privCard).join(''); }
   else if(ROLE==='operator'&&op.length) h+=privLab('ekip','team')+op.map(privCard).join('');
   var box=document.getElementById('priv'); if(box&&box.innerHTML!==h) box.innerHTML=h;
@@ -389,12 +399,14 @@ function paintGate(){
   who.innerHTML=ROLE?(esc(MAIL.split('@')[0])+' &middot; '+(ROLE==='admin'?'admin':'<span class="tr">operatör</span><span class="en">operator</span>')):'';
   gate.innerHTML=ROLE?'<span class="tr">çıkış</span><span class="en">log out</span>':'<span class="tr">giriş</span><span class="en">log in</span>';
 }
+document.getElementById('priv').onclick=function(ev){ var p=ev.target.closest?ev.target.closest('.catp'):null; if(!p) return; CATF=p.getAttribute('data-cat')||''; try{ localStorage.setItem('cnAppsCat',CATF); }catch(e){} paintGate(); };
 function gMsg(tr,en){ var m=document.getElementById('gMsg'); if(m) m.innerHTML=tr?('<span class="tr">'+tr+'</span><span class="en">'+en+'</span>'):''; }
 /* with a session: the role, then the apps. Returns '' or why not ('none': no role for this account, 'setup': the database has no roles yet, 'net'). */
 function gEnter(s){
   return gCall('/rest/v1/rpc/apps_role',s.a,{}).then(function(r){ if(r.status===404) return 'setup'; if(r.status===401) return 'old'; if(!r.ok) return 'net';
     return r.json().then(function(role){ if(role!=='admin'&&role!=='operator') return 'none';
-      return gCall('/rest/v1/apps_private?select=id,nm,nm_en,d,d_en,href,aud,pos&order=pos.asc,nm.asc',s.a).then(function(q){ return q.ok?q.json():[]; }).then(function(rows){
+      var Q='/rest/v1/apps_private?order=pos.asc,nm.asc&select=id,nm,nm_en,d,d_en,href,aud,pos';
+      return gCall(Q+',cat',s.a).then(function(q){ return q.ok?q:gCall(Q,s.a); }).then(function(q){ return q.ok?q.json():[]; }).then(function(rows){
         ROLE=role; MAIL=s.m||''; PRIV=Array.isArray(rows)?rows:[]; paintGate(); return ''; }); }); }).catch(function(){ return 'net'; });
 }
 function gOut(){ var s=gSes(); if(s&&s.a){ try{ gCall('/auth/v1/logout',s.a,{}).catch(function(){}); }catch(e){} } gKeep(null); ROLE=null; MAIL=''; PRIV=[]; paintGate(); }
