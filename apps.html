@@ -71,6 +71,7 @@ a.card.soon:hover{border-color:var(--line)}
 .foot a{color:var(--terra);text-decoration:none;font-weight:600}
 .free{margin-top:14px;font-size:12.5px;color:var(--ink)}
 .apphidden{display:none!important}
+.favgone{display:none!important}   /* v12-26g: a card that stands among the favourites is not shown a second time in the list */
 .audhidden{display:none!important}   /* v12-26a: a card whose audience is not this visitor */
 .privlab{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--soft);font-weight:700;margin:22px 4px 10px;display:flex;align-items:center;gap:10px}
 .privlab::after{content:'';flex:1;height:1px;background:var(--line)}
@@ -264,7 +265,7 @@ body.align-title .faceq,body.align-all .faceq{text-align:center}
       <span class="en">You can use our apps free of charge for your scientific research.</span>
     </div>
     <div class="pills">
-      <span class="hpill" id="ver">v2026-12-26f</span>
+      <span class="hpill" id="ver">v2026-12-26g</span>
       <span class="hpill chip" onclick="location.href=location.pathname+'?v='+Date.now()"><span class="tr">Yenile</span><span class="en">Refresh</span></span>
       <span class="hpill chip" id="langBtn" onclick="setLang(document.body.classList.contains('lang-en')?'tr':'en')">EN</span>
       <span class="hpill" id="who" style="display:none"></span>
@@ -393,7 +394,7 @@ function two(tr,en,tag){ return (en&&en!==tr)?('<'+tag+' class="tr">'+esc(tr)+'<
 function privCard(a,grip){ if(!a||!/^https:\/\//.test(a.href||'')||!a.nm) return '';
   return '<a class="card quiet" draggable="false" data-priv="'+esc(a.id)+'" data-aud="'+(a.aud==='op'||a.aud==='me'?a.aud:'all')+'" href="'+esc(a.href)+'"><div class="t">'+(grip===true?'<span class="fgrip">&#8801;</span>':'')+((a.nm_en&&a.nm_en!==a.nm)?two(a.nm,a.nm_en,'span'):esc(a.nm))+' '+favStar(a.id)+'<span class="arw">&#8599;</span></div>'
     +(a.d?((a.d_en&&a.d_en!==a.d)?('<div class="d tr">'+esc(a.d)+'</div><div class="d en">'+esc(a.d_en)+'</div>'):('<div class="d">'+esc(a.d)+'</div>')):'')+'</a>'; }
-/* v12-26d favourites: anyone marks cards with their star; the marked ones stand first on the page, over the cards, and are ordered by dragging their grip.
+/* v12-26d favourites: anyone marks cards with their star; the marked ones move to the top of the page, over the cards (v12-26g: moved, not copied), and are ordered by dragging their grip.
    A visitor's are kept in this browser (this device, until the browser's data for the site is cleared). A signed-in account's are kept per account:
    in this browser always, and in the database (apps_favs) once that table is there, so they follow the account to its other devices. */
 var FAVS=[], FSYNC=false, IDOK=/^[a-z0-9-]+$/;
@@ -411,14 +412,13 @@ function paintFavs(mine){
   [].slice.call(document.querySelectorAll('[data-app]')).forEach(function(e){ var t=e.querySelector('.t'), st=t&&t.querySelector('.fav'), id=e.getAttribute('data-app');
     if(!t) return;
     if(!st){ st=document.createElement('span'); st.className='fav'; st.setAttribute('data-fav',id); st.setAttribute('role','button'); var ar=t.querySelector('.arw'); if(ar) t.insertBefore(st,ar); else t.appendChild(st); }
-    var on=FAVS.indexOf(id)>=0; st.classList.toggle('on',on); st.textContent=on?'\u2605':'\u2606'; });
+    var on=FAVS.indexOf(id)>=0; st.classList.toggle('on',on); st.textContent=on?'\u2605':'\u2606'; e.classList.toggle('favgone',on); });
   var box=document.getElementById('favs'); if(!box) return; var h='';
   FAVS.forEach(function(id){ if(!IDOK.test(id)) return; var c=document.querySelector('[data-app="'+id+'"]');
     if(c){ if(c.classList.contains('audhidden')||c.classList.contains('apphidden')) return;   /* a card this account does not see */
-      var a=document.createElement('a'); a.className='card quiet'; a.setAttribute('draggable','false'); a.setAttribute('data-favc',id); if(c.getAttribute('href')) a.setAttribute('href',c.getAttribute('href'));
-      var t=c.querySelector('.t').cloneNode(true); [].slice.call(t.querySelectorAll('.soontag,.betatag')).forEach(function(x){ x.parentNode.removeChild(x); });
-      var g=document.createElement('span'); g.className='fgrip'; g.innerHTML='&#8801;'; t.insertBefore(g,t.firstChild); a.appendChild(t);
-      [].slice.call(c.querySelectorAll('.d')).forEach(function(d){ a.appendChild(d.cloneNode(true)); }); h+=a.outerHTML; return; }
+      var a=c.cloneNode(true); a.removeAttribute('data-app'); a.removeAttribute('data-after'); a.setAttribute('draggable','false'); a.setAttribute('data-favc',id);
+      a.className=c.className.split(/\s+/).filter(function(k){ return k&&['favgone','facehidden','audhidden','apphidden'].indexOf(k)<0; }).join(' ');   /* a favourite shows in every face */
+      var t=a.querySelector('.t'), g=document.createElement('span'); g.className='fgrip'; g.innerHTML='&#8801;'; t.insertBefore(g,t.firstChild); h+=a.outerHTML; return; }
     var p=mine.filter(function(x){ return x&&x.id===id; })[0]; if(p) h+=privCard(p,true).replace('data-priv="','data-favc="'); });
   if(h) h='<div class="privlab" style="margin-top:0"><span class="tr">favoriler</span><span class="en">favourites</span></div>'+h+'<div class="divider"></div>';
   if(box.innerHTML!==h) box.innerHTML=h;
@@ -468,7 +468,8 @@ function paintGate(){
   if(ROLE&&CATF&&cats.indexOf(CATF)<0) CATF='';   /* a kept choice this account has no app for */
   var inCat=function(a){ return !CATF||a.cat===CATF; };
   var card=function(a){ return privCard(a,ROLE==='admin'); };   /* the admin orders his apps here by their grip; an operator sees the order */
-  var h=PUB.map(function(a){ return privCard(a); }).join(''), op=mine.filter(function(a){return a.aud==='op'&&inCat(a);}), me=mine.filter(function(a){return a.aud==='me'&&inCat(a);});
+  var notFav=function(a){ return !a||FAVS.indexOf(a.id)<0; };
+  var h=PUB.filter(notFav).map(function(a){ return privCard(a); }).join(''), op=mine.filter(function(a){return a.aud==='op'&&inCat(a)&&notFav(a);}), me=mine.filter(function(a){return a.aud==='me'&&inCat(a)&&notFav(a);});
   if(ROLE&&cats.length+(bare?1:0)>=2) h+='<div class="catrow">'+[''].concat(cats).map(function(c){ return '<span class="catp'+(c===CATF?' on':'')+'" data-cat="'+esc(c)+'">'+(c?esc(c):'<span class="tr">Tümü</span><span class="en">All</span>')+'</span>'; }).join('')+'</div>';
   if(ROLE==='admin'){ if(op.length) h+=privLab('operatör de görür','operators see these too')+op.map(card).join(''); if(me.length) h+=privLab('yalnız sen','only you')+me.map(card).join(''); }
   else if(ROLE==='operator'&&op.length) h+=privLab('ekip','team')+op.map(card).join('');
