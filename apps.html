@@ -74,10 +74,14 @@ a.card.soon:hover{border-color:var(--line)}
 .audhidden{display:none!important}   /* v12-26a: a card whose audience is not this visitor */
 .privlab{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--soft);font-weight:700;margin:22px 4px 10px;display:flex;align-items:center;gap:10px}
 .privlab::after{content:'';flex:1;height:1px;background:var(--line)}
-.fav{margin-left:auto;color:var(--terra);font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;font-size:18px;font-weight:400;line-height:1;padding:3px 5px;cursor:pointer;opacity:.5;flex:none}
-.fav.on{opacity:1}
-.card .fav ~ .arw{margin-left:5px}
-.card .soontag ~ .fav{margin-left:8px}
+/* the star sits on the card's corner, outside the flow of the card: no title gets narrower, no card higher */
+a.card{position:relative}
+.fav{position:absolute;top:-9px;right:-7px;width:25px;height:25px;border-radius:50%;background:var(--paper);border:1.5px solid var(--line);color:var(--soft);display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;font-size:14px;font-weight:400;line-height:1;cursor:pointer;z-index:1}
+.fav::after{content:'';position:absolute;inset:-7px}   /* a larger place to touch */
+.fav.on{color:var(--terra);border-color:var(--terra);background:var(--terraSoft)}
+.fgrip{color:var(--soft);font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;font-size:18px;font-weight:400;line-height:1;padding:4px 4px 4px 0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
+a.card.fdrag{border-color:var(--terra);box-shadow:0 8px 20px rgba(90,70,40,.25)}
+a.card.fdrag .fgrip{cursor:grabbing}
 .catrow{display:flex;gap:7px;flex-wrap:wrap;margin:22px 0 0}
 .catp{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:700;color:var(--soft);cursor:pointer;display:inline-flex;align-items:center}
 .catp.on{border-color:var(--terra);color:var(--terra);background:var(--terraSoft)}
@@ -150,7 +154,7 @@ body.align-title .faceq,body.align-all .faceq{text-align:center}
 
   <div class="divider"></div>
 
-  <!-- v12-26c: the signed-in account's favourites, set with the star of a card. Empty otherwise. -->
+  <!-- v12-26d: the favourites, set with the star of a card and ordered by their grip. A visitor's are kept in this browser, a signed-in account's with the account. Empty until one is set. -->
   <div id="favs"></div>
 
   <div class="beta" data-block="announce">
@@ -257,7 +261,7 @@ body.align-title .faceq,body.align-all .faceq{text-align:center}
       <span class="en">You can use our apps free of charge for your scientific research.</span>
     </div>
     <div class="pills">
-      <span class="hpill" id="ver">v2026-12-26c</span>
+      <span class="hpill" id="ver">v2026-12-26d</span>
       <span class="hpill chip" onclick="location.href=location.pathname+'?v='+Date.now()"><span class="tr">Yenile</span><span class="en">Refresh</span></span>
       <span class="hpill chip" id="langBtn" onclick="setLang(document.body.classList.contains('lang-en')?'tr':'en')">EN</span>
       <span class="hpill" id="who" style="display:none"></span>
@@ -386,13 +390,14 @@ function two(tr,en,tag){ return (en&&en!==tr)?('<'+tag+' class="tr">'+esc(tr)+'<
 function privCard(a){ if(!a||!/^https:\/\//.test(a.href||'')||!a.nm) return '';
   return '<a class="card quiet" data-priv="'+esc(a.id)+'" href="'+esc(a.href)+'"><div class="t">'+((a.nm_en&&a.nm_en!==a.nm)?two(a.nm,a.nm_en,'span'):esc(a.nm))+' '+favStar(a.id)+'<span class="arw">&#8599;</span></div>'
     +(a.d?((a.d_en&&a.d_en!==a.d)?('<div class="d tr">'+esc(a.d)+'</div><div class="d en">'+esc(a.d_en)+'</div>'):('<div class="d">'+esc(a.d)+'</div>')):'')+'</a>'; }
-/* v12-26c favourites: a signed-in account marks cards with their star; the marked ones stand first on the page, over the cards.
-   Kept per account: in this browser always, and in the database (apps_favs) once that table is there, so they follow the account to its other devices. */
+/* v12-26d favourites: anyone marks cards with their star; the marked ones stand first on the page, over the cards, and are ordered by dragging their grip.
+   A visitor's are kept in this browser (this device, until the browser's data for the site is cleared). A signed-in account's are kept per account:
+   in this browser always, and in the database (apps_favs) once that table is there, so they follow the account to its other devices. */
 var FAVS=[], FSYNC=false, IDOK=/^[a-z0-9-]+$/;
 function fKey(){ return 'cnAppsFav:'+MAIL.toLowerCase(); }
 function fLocal(){ try{ var l=JSON.parse(localStorage.getItem(fKey())||'[]'); return Array.isArray(l)?l.filter(function(x){ return typeof x==='string'&&IDOK.test(x); }):[]; }catch(e){ return []; } }
 function fKeep(){ try{ localStorage.setItem(fKey(),JSON.stringify(FAVS)); }catch(e){} }
-function favStar(id){ if(!ROLE||!IDOK.test(String(id))) return ''; var on=FAVS.indexOf(id)>=0; return '<span class="fav'+(on?' on':'')+'" data-fav="'+id+'" role="button">'+(on?'&#9733;':'&#9734;')+'</span>'; }
+function favStar(id){ if(!IDOK.test(String(id))) return ''; var on=FAVS.indexOf(id)>=0; return '<span class="fav'+(on?' on':'')+'" data-fav="'+id+'" role="button">'+(on?'&#9733;':'&#9734;')+'</span>'; }
 function fPut(id,tok){ return fetch(SB+'/rest/v1/apps_favs?on_conflict=email,app_id',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+tok,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({email:MAIL.toLowerCase(),app_id:id,pos:Date.now()})}).catch(function(){}); }
 function fRead(s){ FAVS=fLocal(); FSYNC=false;
   return gCall('/rest/v1/apps_favs?select=app_id&order=pos.asc',s.a).then(function(r){ return r.ok?r.json():null; }).then(function(l){ if(!Array.isArray(l)) return; FSYNC=true;
@@ -401,23 +406,41 @@ function fRead(s){ FAVS=fLocal(); FSYNC=false;
 }
 function paintFavs(mine){
   [].slice.call(document.querySelectorAll('[data-app]')).forEach(function(e){ var t=e.querySelector('.t'), st=t&&t.querySelector('.fav'), id=e.getAttribute('data-app');
-    if(!ROLE||!t){ if(st) st.parentNode.removeChild(st); return; }
+    if(!t) return;
     if(!st){ st=document.createElement('span'); st.className='fav'; st.setAttribute('data-fav',id); st.setAttribute('role','button'); var ar=t.querySelector('.arw'); if(ar) t.insertBefore(st,ar); else t.appendChild(st); }
     var on=FAVS.indexOf(id)>=0; st.classList.toggle('on',on); st.textContent=on?'\u2605':'\u2606'; });
   var box=document.getElementById('favs'); if(!box) return; var h='';
-  if(ROLE) FAVS.forEach(function(id){ if(!IDOK.test(id)) return; var c=document.querySelector('[data-app="'+id+'"]');
+  FAVS.forEach(function(id){ if(!IDOK.test(id)) return; var c=document.querySelector('[data-app="'+id+'"]');
     if(c){ if(c.classList.contains('audhidden')||c.classList.contains('apphidden')) return;   /* a card this account does not see */
       var a=document.createElement('a'); a.className='card quiet'; a.setAttribute('data-favc',id); if(c.getAttribute('href')) a.setAttribute('href',c.getAttribute('href'));
-      var t=c.querySelector('.t').cloneNode(true); [].slice.call(t.querySelectorAll('.soontag,.betatag')).forEach(function(x){ x.parentNode.removeChild(x); }); a.appendChild(t);
+      var t=c.querySelector('.t').cloneNode(true); [].slice.call(t.querySelectorAll('.soontag,.betatag')).forEach(function(x){ x.parentNode.removeChild(x); });
+      var g=document.createElement('span'); g.className='fgrip'; g.innerHTML='&#8801;'; t.insertBefore(g,t.firstChild); a.appendChild(t);
       [].slice.call(c.querySelectorAll('.d')).forEach(function(d){ a.appendChild(d.cloneNode(true)); }); h+=a.outerHTML; return; }
-    var p=mine.filter(function(x){ return x&&x.id===id; })[0]; if(p) h+=privCard(p).replace('data-priv="','data-favc="'); });
+    var p=mine.filter(function(x){ return x&&x.id===id; })[0]; if(p) h+=privCard(p).replace('data-priv="','data-favc="').replace('<div class="t">','<div class="t"><span class="fgrip">&#8801;</span>'); });
   if(h) h='<div class="privlab" style="margin-top:0"><span class="tr">favoriler</span><span class="en">favourites</span></div>'+h+'<div class="divider"></div>';
   if(box.innerHTML!==h) box.innerHTML=h;
 }
-document.addEventListener('click',function(ev){ var st=ev.target.closest?ev.target.closest('.fav'):null; if(!st) return; ev.preventDefault(); ev.stopPropagation(); if(!ROLE) return;
+/* the order as it stands, sent up in one go */
+function fOrder(tok){ var t=Date.now(), m=MAIL.toLowerCase(); return fetch(SB+'/rest/v1/apps_favs?on_conflict=email,app_id',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+tok,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify(FAVS.map(function(id,i){ return {email:m,app_id:id,pos:t+i}; }))}).catch(function(){}); }
+/* drag a favourite by its grip: the card follows the pointer past its neighbours; let go and that order is kept */
+var DRAG=null;
+document.addEventListener('pointerdown',function(ev){ var g=ev.target.closest?ev.target.closest('.fgrip'):null, card=g&&g.closest('#favs a.card'); if(!card) return; ev.preventDefault();
+  DRAG={el:card,moved:false}; card.classList.add('fdrag'); });
+document.addEventListener('pointermove',function(ev){ if(!DRAG) return; ev.preventDefault();
+  var cards=[].slice.call(document.querySelectorAll('#favs a.card')), y=ev.clientY, i, c, r, mid, first;
+  for(i=0;i<cards.length;i++){ c=cards[i]; if(c===DRAG.el) continue; r=c.getBoundingClientRect(); mid=r.top+r.height/2; first=!!(c.compareDocumentPosition(DRAG.el)&2);   /* the dragged card stands before this one */
+    if(first&&y>mid){ c.parentNode.insertBefore(DRAG.el,c.nextSibling); DRAG.moved=true; }
+    else if(!first&&y<mid){ c.parentNode.insertBefore(DRAG.el,c); DRAG.moved=true; break; } } });
+function fDrop(){ if(!DRAG) return; var d=DRAG, ses=gSes(); DRAG=null; d.el.classList.remove('fdrag'); if(!d.moved) return;
+  var seen=[].slice.call(document.querySelectorAll('#favs a.card')).map(function(c){ return c.getAttribute('data-favc'); });
+  FAVS=seen.concat(FAVS.filter(function(id){ return seen.indexOf(id)<0; })); fKeep(); paintGate();   /* one not drawn (not in sight for this account) keeps its mark, after the others */
+  if(FSYNC&&ROLE&&ses&&ses.a) fOrder(ses.a); }
+document.addEventListener('pointerup',fDrop); document.addEventListener('pointercancel',fDrop);
+document.addEventListener('click',function(ev){ if(ev.target.closest&&ev.target.closest('.fgrip')){ ev.preventDefault(); ev.stopPropagation(); return; }
+  var st=ev.target.closest?ev.target.closest('.fav'):null; if(!st) return; ev.preventDefault(); ev.stopPropagation();
   var id=st.getAttribute('data-fav'), i=FAVS.indexOf(id), ses=gSes(); if(!IDOK.test(String(id))) return;
   if(i>=0) FAVS.splice(i,1); else FAVS.push(id); fKeep(); paintGate();
-  if(FSYNC&&ses&&ses.a){ if(i>=0) gCall('/rest/v1/apps_favs?email=eq.'+encodeURIComponent(MAIL.toLowerCase())+'&app_id=eq.'+id,ses.a,null,'DELETE').catch(function(){}); else fPut(id,ses.a); } },true);
+  if(FSYNC&&ROLE&&ses&&ses.a){ if(i>=0) gCall('/rest/v1/apps_favs?email=eq.'+encodeURIComponent(MAIL.toLowerCase())+'&app_id=eq.'+id,ses.a,null,'DELETE').catch(function(){}); else fPut(id,ses.a); } },true);
 function privLab(tr,en){ return '<div class="privlab"><span class="tr">'+tr+'</span><span class="en">'+en+'</span></div>'; }
 function paintGate(){
   /* public cards: one set to "operator" shows to operators and the admin, one set to "only me" to the admin */
@@ -449,7 +472,7 @@ function gEnter(s){
       return gCall(Q+',cat',s.a).then(function(q){ return q.ok?q:gCall(Q,s.a); }).then(function(q){ return q.ok?q.json():[]; }).then(function(rows){
         ROLE=role; MAIL=s.m||''; PRIV=Array.isArray(rows)?rows:[]; FAVS=fLocal(); paintGate(); return fRead(s).then(function(){ paintGate(); return ''; }); }); }); }).catch(function(){ return 'net'; });
 }
-function gOut(){ var s=gSes(); if(s&&s.a){ try{ gCall('/auth/v1/logout',s.a,{}).catch(function(){}); }catch(e){} } gKeep(null); ROLE=null; MAIL=''; PRIV=[]; FAVS=[]; FSYNC=false; paintGate(); }
+function gOut(){ var s=gSes(); if(s&&s.a){ try{ gCall('/auth/v1/logout',s.a,{}).catch(function(){}); }catch(e){} } gKeep(null); ROLE=null; MAIL=''; PRIV=[]; FSYNC=false; FAVS=fLocal(); paintGate(); }   /* back to the favourites of this browser's visitor */
 function gOpen(on){ var sh=document.getElementById('gateSheet'); sh.style.display=on?'block':'none'; gMsg('');
   if(on){ var en=document.body.classList.contains('lang-en'); document.getElementById('gMail').placeholder=en?'e-mail':'e-posta'; document.getElementById('gPass').placeholder=en?'password':'şifre';
     document.getElementById('gPass').value=''; try{ document.getElementById('gMail').focus(); }catch(e){} } }
@@ -467,6 +490,7 @@ document.getElementById('gForm').onsubmit=function(ev){ ev.preventDefault(); var
       return r.json().then(function(j){ var s=gKeep(j); document.getElementById('gPass').value=''; return gEnter(s).then(done); }); })
     .catch(function(){ done('net'); });
   return false; };
+FAVS=fLocal(); paintGate();
 /* a kept sign-in: renewed when it is about to run out; given up silently when it cannot be */
 (function(){ var s=gSes(); if(!s||!s.a) return;
   var go=function(s){ gEnter(s).then(function(why){ if(why==='none'||why==='old') gKeep(null); }); };
