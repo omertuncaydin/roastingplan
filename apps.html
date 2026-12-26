@@ -71,6 +71,20 @@ a.card.soon:hover{border-color:var(--line)}
 .foot a{color:var(--terra);text-decoration:none;font-weight:600}
 .free{margin-top:14px;font-size:12.5px;color:var(--ink)}
 .apphidden{display:none!important}
+.audhidden{display:none!important}   /* v12-26a: a card whose audience is not this visitor */
+.privlab{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--soft);font-weight:700;margin:22px 4px 10px;display:flex;align-items:center;gap:10px}
+.privlab::after{content:'';flex:1;height:1px;background:var(--line)}
+#who{border-color:var(--terra);color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:340px){ #gate{padding-left:8px;padding-right:8px} }   /* the four pills stay on one line on the narrowest phones */
+#gateSheet{display:none;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:11;max-width:420px;margin:0 auto;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 12px 30px rgba(90,70,40,.3);font-size:13px;line-height:1.6}
+#gateSheet b{font-family:Georgia,serif;font-size:15px}
+#gateSheet .x{float:right;border:none;background:none;font-size:16px;color:var(--soft);cursor:pointer;padding:2px 6px}
+#gateSheet .gs{color:var(--soft);font-size:12.5px;margin:2px 0 10px}
+#gateSheet input{display:block;width:100%;border:1.5px solid var(--line);border-radius:11px;background:var(--paper);color:var(--ink);font-size:16px;padding:9px 11px;margin:0 0 8px;font-family:inherit}
+#gateSheet input:focus{outline:none;border-color:var(--terra)}
+#gGo{border:1.5px solid var(--terra);background:var(--terra);color:#fff;border-radius:999px;padding:8px 18px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+#gGo:disabled{opacity:.55}
+#gMsg{display:inline-block;margin-left:10px;font-size:12.5px;color:var(--red)}
 .facehidden{display:none!important}   /* !important: a.card{display:block} outranks a lone class — hidden must ALWAYS win */
 body.align-title .brand,body.align-all .brand{justify-content:center}
 body.align-title .brand,body.align-all .brand,body.align-all .motto,body.align-all .sub{text-align:center}
@@ -223,6 +237,9 @@ body.align-title .faceq,body.align-all .faceq{text-align:center}
     <div class="d en">international coffee education with Ömer&nbsp;Aydın, Authorized SCA Trainer and Q&nbsp;Instructor</div>
   </a>
 
+  <!-- v12-26a: apps without a public card. Filled after a sign-in (operator, admin), and with the ones he set to "everyone". Empty otherwise. -->
+  <div id="priv"></div>
+
   <div class="foot">
     <span class="tr">sınıflar &rarr; </span><span class="en">classes &rarr; </span><a href="https://www.coffeenutz.net/collections/egitimler">coffeenutz.net/egitimler</a>
     <div class="free">
@@ -230,9 +247,11 @@ body.align-title .faceq,body.align-all .faceq{text-align:center}
       <span class="en">You can use our apps free of charge for your scientific research.</span>
     </div>
     <div class="pills">
-      <span class="hpill" id="ver">v2026-12-24a</span>
+      <span class="hpill" id="ver">v2026-12-26a</span>
       <span class="hpill chip" onclick="location.href=location.pathname+'?v='+Date.now()"><span class="tr">Yenile</span><span class="en">Refresh</span></span>
       <span class="hpill chip" id="langBtn" onclick="setLang(document.body.classList.contains('lang-en')?'tr':'en')">EN</span>
+      <span class="hpill" id="who" style="display:none"></span>
+      <span class="hpill chip" id="gate"><span class="tr">giriş</span><span class="en">log in</span></span>
     </div>
   </div>
 </div>
@@ -248,6 +267,17 @@ body.align-title .faceq,body.align-all .faceq{text-align:center}
   <span class="en"><b>Put the turtle in your pocket.</b><br>
   iPhone: Share <span style="opacity:.6">&#8679;</span> &rarr; <b>Add to Home Screen</b> (same in Safari and Chrome). Android / desktop Chrome: menu &#8942; &rarr; <b>Install app</b>.<br>
   <span style="color:var(--soft);font-size:12px">One tap to everything — no browser bars.</span></span>
+</div>
+
+<div id="gateSheet">
+  <button class="x" id="gX">&#10005;</button>
+  <b><span class="tr">Giriş</span><span class="en">Log in</span></b>
+  <div class="gs"><span class="tr">Hesabına ayrılmış uygulamalar bu sayfada görünür.</span><span class="en">The apps set for your account show on this page.</span></div>
+  <form id="gForm">
+    <input id="gMail" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <input id="gPass" type="password" autocomplete="current-password" required>
+    <button id="gGo" type="submit"><span class="tr">Giriş yap</span><span class="en">Log in</span></button><span id="gMsg"></span>
+  </form>
 </div>
 
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "cc241b05cd704f42a333be3d552415e9"}'></script><!-- End Cloudflare Web Analytics -->
@@ -326,8 +356,71 @@ function applyAppsConfig(cfg){
   [].slice.call(document.querySelectorAll('[data-block]')).forEach(function(e){ e.classList.toggle('apphidden',(cfg.hidden||[]).indexOf(e.getAttribute('data-block'))>=0); });
   var f='all'; try{ f=localStorage.getItem('bsFace')||'all'; }catch(e){}
   applyFace(f);
+  AUD=(cfg.aud&&typeof cfg.aud==='object')?cfg.aud:{}; PUB=Array.isArray(cfg.pub)?cfg.pub:[]; paintGate();
 }
 window.applyAppsConfig=applyAppsConfig;
+
+/* v12-26a the gateway: one page for everyone, a sign-in for the admin and for operators.
+   A visitor gets today's page. After a sign-in the account's role is asked (apps_role) and the apps set for it are read
+   (apps_private; the database decides what an account may read, this page only shows it). Hiding a card locks nothing:
+   an app that has to be closed carries its own sign-in. */
+var SB='https://efjvfggwnhqkunjvoyjb.supabase.co', SBK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmanZmZ2d3bmhxa3VuanZveWpiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIzMTA5MDEsImV4cCI6MjA5Nzg4NjkwMX0.A42X5lr8bYarJZVjPmfb45oyVnWYREODF4a6Y7i_tDA', GKEY='cnAppsGate';
+var AUD={}, PUB=[], ROLE=null, MAIL='', PRIV=[];
+function gSes(){ try{ return JSON.parse(localStorage.getItem(GKEY)||'null'); }catch(e){ return null; } }
+function gKeep(j){ var s=j?{a:j.access_token,r:j.refresh_token,x:Math.floor(Date.now()/1000)+(j.expires_in||3600),m:(j.user&&j.user.email)||''}:null;
+  try{ if(s) localStorage.setItem(GKEY,JSON.stringify(s)); else localStorage.removeItem(GKEY); }catch(e){} return s; }
+function gCall(path,tok,body,method){ return fetch(SB+path,{method:method||(body?'POST':'GET'),headers:{apikey:SBK,Authorization:'Bearer '+(tok||SBK),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}); }
+function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return '&#'+c.charCodeAt(0)+';'; }); }
+function two(tr,en,tag){ return (en&&en!==tr)?('<'+tag+' class="tr">'+esc(tr)+'</'+tag+'><'+tag+' class="en">'+esc(en)+'</'+tag+'>'):esc(tr); }
+function privCard(a){ if(!a||!/^https:\/\//.test(a.href||'')||!a.nm) return '';
+  return '<a class="card quiet" data-priv="'+esc(a.id)+'" href="'+esc(a.href)+'"><div class="t">'+((a.nm_en&&a.nm_en!==a.nm)?two(a.nm,a.nm_en,'span'):esc(a.nm))+' <span class="arw">&#8599;</span></div>'
+    +(a.d?((a.d_en&&a.d_en!==a.d)?('<div class="d tr">'+esc(a.d)+'</div><div class="d en">'+esc(a.d_en)+'</div>'):('<div class="d">'+esc(a.d)+'</div>')):'')+'</a>'; }
+function privLab(tr,en){ return '<div class="privlab"><span class="tr">'+tr+'</span><span class="en">'+en+'</span></div>'; }
+function paintGate(){
+  /* public cards: one set to "operator" shows to operators and the admin, one set to "only me" to the admin */
+  [].slice.call(document.querySelectorAll('[data-app]')).forEach(function(e){ var a=AUD[e.getAttribute('data-app')];
+    e.classList.toggle('audhidden',(a==='op'&&!ROLE)||(a==='me'&&ROLE!=='admin')); });
+  var h=PUB.map(privCard).join(''), op=PRIV.filter(function(a){return a.aud==='op';}), me=PRIV.filter(function(a){return a.aud==='me';});
+  if(ROLE==='admin'){ if(op.length) h+=privLab('operatör de görür','operators see these too')+op.map(privCard).join(''); if(me.length) h+=privLab('yalnız sen','only you')+me.map(privCard).join(''); }
+  else if(ROLE==='operator'&&op.length) h+=privLab('ekip','team')+op.map(privCard).join('');
+  var box=document.getElementById('priv'); if(box&&box.innerHTML!==h) box.innerHTML=h;
+  var who=document.getElementById('who'), gate=document.getElementById('gate'); if(!who||!gate) return;
+  who.style.display=ROLE?'':'none';
+  who.innerHTML=ROLE?(esc(MAIL.split('@')[0])+' &middot; '+(ROLE==='admin'?'admin':'<span class="tr">operatör</span><span class="en">operator</span>')):'';
+  gate.innerHTML=ROLE?'<span class="tr">çıkış</span><span class="en">log out</span>':'<span class="tr">giriş</span><span class="en">log in</span>';
+}
+function gMsg(tr,en){ var m=document.getElementById('gMsg'); if(m) m.innerHTML=tr?('<span class="tr">'+tr+'</span><span class="en">'+en+'</span>'):''; }
+/* with a session: the role, then the apps. Returns '' or why not ('none': no role for this account, 'setup': the database has no roles yet, 'net'). */
+function gEnter(s){
+  return gCall('/rest/v1/rpc/apps_role',s.a,{}).then(function(r){ if(r.status===404) return 'setup'; if(r.status===401) return 'old'; if(!r.ok) return 'net';
+    return r.json().then(function(role){ if(role!=='admin'&&role!=='operator') return 'none';
+      return gCall('/rest/v1/apps_private?select=id,nm,nm_en,d,d_en,href,aud,pos&order=pos.asc,nm.asc',s.a).then(function(q){ return q.ok?q.json():[]; }).then(function(rows){
+        ROLE=role; MAIL=s.m||''; PRIV=Array.isArray(rows)?rows:[]; paintGate(); return ''; }); }); }).catch(function(){ return 'net'; });
+}
+function gOut(){ var s=gSes(); if(s&&s.a){ try{ gCall('/auth/v1/logout',s.a,{}).catch(function(){}); }catch(e){} } gKeep(null); ROLE=null; MAIL=''; PRIV=[]; paintGate(); }
+function gOpen(on){ var sh=document.getElementById('gateSheet'); sh.style.display=on?'block':'none'; gMsg('');
+  if(on){ var en=document.body.classList.contains('lang-en'); document.getElementById('gMail').placeholder=en?'e-mail':'e-posta'; document.getElementById('gPass').placeholder=en?'password':'şifre';
+    document.getElementById('gPass').value=''; try{ document.getElementById('gMail').focus(); }catch(e){} } }
+document.getElementById('gate').onclick=function(){ if(ROLE) gOut(); else gOpen(document.getElementById('gateSheet').style.display!=='block'); };
+document.getElementById('gX').onclick=function(){ gOpen(false); };
+document.getElementById('gForm').onsubmit=function(ev){ ev.preventDefault(); var go=document.getElementById('gGo'); go.disabled=true; gMsg('');
+  var done=function(why){ go.disabled=false;
+    if(!why){ gOpen(false); return; } gKeep(null);
+    if(why==='bad') gMsg('E-posta ya da şifre yanlış.','Wrong e-mail or password.');
+    else if(why==='none') gMsg('Bu hesaba ayrılmış uygulama yok.','No apps are set for this account.');
+    else if(why==='setup') gMsg('Roller henüz kurulmamış.','Roles are not set up yet.');
+    else gMsg('Bağlantı kurulamadı, tekrar dene.','Could not connect, try again.'); };
+  gCall('/auth/v1/token?grant_type=password',null,{email:document.getElementById('gMail').value.trim(),password:document.getElementById('gPass').value})
+    .then(function(r){ if(r.status===400||r.status===401||r.status===422) return done('bad'); if(!r.ok) return done('net');
+      return r.json().then(function(j){ var s=gKeep(j); document.getElementById('gPass').value=''; return gEnter(s).then(done); }); })
+    .catch(function(){ done('net'); });
+  return false; };
+/* a kept sign-in: renewed when it is about to run out; given up silently when it cannot be */
+(function(){ var s=gSes(); if(!s||!s.a) return;
+  var go=function(s){ gEnter(s).then(function(why){ if(why==='none'||why==='old') gKeep(null); }); };
+  if(s.x-Math.floor(Date.now()/1000)>90) return go(s);
+  gCall('/auth/v1/token?grant_type=refresh_token',null,{refresh_token:s.r}).then(function(r){ if(!r.ok){ if(r.status===400||r.status===401) gKeep(null); return; } return r.json().then(function(j){ go(gKeep(j)); }); }).catch(function(){});
+})();
 try{
   fetch('https://efjvfggwnhqkunjvoyjb.supabase.co/rest/v1/apps_config?id=eq.1&select=cfg',{headers:{apikey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmanZmZ2d3bmhxa3VuanZveWpiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIzMTA5MDEsImV4cCI6MjA5Nzg4NjkwMX0.A42X5lr8bYarJZVjPmfb45oyVnWYREODF4a6Y7i_tDA'}})
     .then(function(r){ return r.ok?r.json():null; })

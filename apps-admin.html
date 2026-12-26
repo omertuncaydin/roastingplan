@@ -44,15 +44,53 @@ a.back{color:var(--accent);text-decoration:none;font-size:13px;font-weight:600}
 #alignbtns{display:flex;gap:6px;margin:4px 0 12px}
 #alignbtns button{background:#2e241c;border:1px solid var(--line);color:var(--muted);border-radius:9px;font-size:13px;padding:7px 12px;cursor:pointer}
 #alignbtns button.on{border-color:var(--gold);color:var(--gold)}
+/* v12-26a who sees what */
+.row.rr{flex-wrap:wrap}
+.row.rr .nm{min-width:110px}
+.row.rr .nm span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none;margin-left:auto}
+.seg button{background:none;border:none;color:var(--muted);font-size:12px;padding:8px 10px;cursor:pointer;font-family:inherit}
+.seg button.on{background:var(--gold);color:#1a1410;font-weight:800}
+.seg button:disabled{cursor:default}
+.mini{background:#2e241c;border:1px solid var(--accent);color:var(--accent);border-radius:9px;font-size:12.5px;padding:0 11px;height:34px;cursor:pointer;flex:none;font-family:inherit}
+.mini:disabled{opacity:.45;cursor:default}
+.pedit{flex-basis:100%;display:none;padding-top:10px}
+.row.open .pedit{display:block}
+.pedit input,.box input{width:100%;background:#2e241c;border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:8px 10px;font-size:14px;margin:2px 0 10px;font-family:inherit}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:8px 0 10px}
+.box .row{margin:0 0 8px;padding:8px 12px}
+.row.gone{opacity:.4}
+.row.gone .nm b{text-decoration:line-through}
+#rnote{border:1px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:13px;display:none;margin:6px 0 10px}
+.err{color:var(--red);font-size:12.5px;margin-left:8px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1><span class="lr">CoffeeNutz</span> Apps Yöneticisi</h1>
-  <div class="pills"><span class="hpill" id="ver">v2026-12-24a</span><span class="hpill">apps.coffeenutz.net</span><span class="hpill" style="border-color:var(--accent);color:var(--accent);cursor:pointer" onclick="location.href=location.pathname+'?v='+Date.now()">Yenile</span></div>
+  <div class="pills"><span class="hpill" id="ver">v2026-12-26a</span><span class="hpill">apps.coffeenutz.net</span><span class="hpill" style="border-color:var(--accent);color:var(--accent);cursor:pointer" onclick="location.href=location.pathname+'?v='+Date.now()">Yenile</span></div>
   <p class="sub">Ön kapıdaki kart sırası ve görünürlük. &#8801; tutup sürükleyerek sırala, gözle gizle, Kaydet ile yayınla; ziyaretçiler anında yeni düzeni görür.</p>
   <div id="auth">Yazmak için Guide hesabınla giriş gerekli. <a href="/roast-guide" target="_blank">Guide'ı aç, giriş yap</a>, sonra bu sayfayı yenile.</div>
   <div id="list"></div>
+  <p class="sub" style="margin:16px 0 4px">Kim görür &middot; her uygulama için: herkes (ön kapıda açık), operatör (giriş yapan operatör ve sen), yalnız ben. Gizlemek uygulamayı kilitlemez; adresini bilen açar.</p>
+  <div id="rnote"></div>
+  <div id="rights"></div>
+  <p class="sub" style="margin:16px 0 4px">Ön kapıda kartı olmayan uygulamalar &middot; giriş yapana görünür. &#8801; ile sırala, &#9998; ile adını, açıklamasını ve adresini değiştir.</p>
+  <div id="privlist"></div>
+  <div class="box" id="padd">
+    <span class="flab">Uygulama ekle &middot; ad (TR)</span><input id="p_nm">
+    <span class="flab">Name (EN) &middot; boş kalabilir</span><input id="p_nm_en">
+    <span class="flab">Açıklama (TR)</span><input id="p_d">
+    <span class="flab">Description (EN) &middot; boş kalabilir</span><input id="p_d_en">
+    <span class="flab">Adres &middot; https:// ile başlar</span><input id="p_href" placeholder="https://guide.coffeenutz.net/...">
+    <button class="mini" id="p_add">Ekle</button><span class="err" id="p_err"></span>
+  </div>
+  <p class="sub" style="margin:16px 0 4px">Operatör hesapları &middot; bu e-postayla giriş yapan operatördür. Hesap önce Guide'da açılmış olmalı.</p>
+  <div class="box" id="opbox">
+    <span class="flab">E-posta ekle</span><input id="o_mail" type="email" autocapitalize="none" spellcheck="false">
+    <button class="mini" id="o_add">Ekle</button><span class="err" id="o_err"></span>
+    <div id="oplist" style="margin-top:12px"></div>
+  </div>
   <p class="sub" style="margin:16px 0 4px">Giriş · başlık, alt başlık ve hizalama</p>
   <div id="look">
     <span class="flab">Hizalama · alignment</span>
@@ -142,6 +180,78 @@ function renderFaces(){
     }).join('')+'</div>';
   }).join('');
 }
+// ---- v12-26a who sees what. AUD: public cards set to operator ('op') or only me ('me'); a card not named is for everyone.
+// PRIV: the apps without a public card (table apps_private), null while they could not be read. OPS: the operator accounts.
+let AUD={}, PUBRAW=[], PRIV=null, OPS=[], OPADD=[], OPDEL=[], PDIRTY={}, CANR=false;
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const AUDS=[['all','herkes'],['op','operatör'],['me','yalnız ben']];
+const seg=(v)=>'<div class="seg">'+AUDS.map(x=>'<button data-aud="'+x[0]+'"'+(x[0]===v?' class="on"':'')+(CANR?'':' disabled')+'>'+x[1]+'</button>').join('')+'</div>';
+const initials=nm=>{ const w=String(nm||'').trim().split(/\s+/).filter(Boolean); return ((w[0]||'?').charAt(0)+(w.length>1?w[1].charAt(0):'')).toLocaleUpperCase('tr'); };
+const unsaved=()=>{ $('st').textContent='kaydedilmedi · unsaved'; };
+function renderRights(){
+  const map={}; APPS.forEach(a=>map[a.id]=a);
+  $('rights').innerHTML=ORDER.filter(id=>map[id]).map(id=>{ const a=map[id];
+    return '<div class="row rr" data-id="'+id+'"><div class="badge" style="background:'+a.c+'">'+a.b+'</div><div class="nm"><b>'+a.nm+'</b><span>'+a.d+'</span></div>'+seg(AUD[id]||'all')+'</div>'; }).join('');
+  const open={}; [].forEach.call(document.querySelectorAll('#privlist .row.open'),r=>open[r.dataset.id]=1);
+  $('privlist').innerHTML=(PRIV||[]).slice().sort((x,y)=>x.pos-y.pos).map(p=>
+    '<div class="row rr pr'+(open[p.id]?' open':'')+'" data-id="'+esc(p.id)+'"><span class="grip">&#8801;</span><div class="badge" style="background:#8a6d3b">'+esc(initials(p.nm))+'</div>'
+    +'<div class="nm"><b>'+esc(p.nm)+'</b><span>'+esc(String(p.href||'').replace(/^https:\/\//,''))+'</span></div>'+seg(p.aud)
+    +'<button class="mini" data-a="edit"'+(CANR?'':' disabled')+'>&#9998;</button>'
+    +'<div class="pedit">'+[['nm','Ad (TR)'],['nm_en','Name (EN)'],['d','Açıklama (TR)'],['d_en','Description (EN)'],['href','Adres']].map(f=>'<span class="flab">'+f[1]+'</span><input data-f="'+f[0]+'" value="'+esc(p[f[0]])+'">').join('')+'</div></div>').join('');
+  $('oplist').innerHTML=OPS.map(m=>'<div class="row'+(OPDEL.includes(m)?' gone':'')+'" data-m="'+esc(m)+'"><div class="nm"><b style="font-size:13.5px">'+esc(m)+'</b><span>'+(OPDEL.includes(m)?'Kaydet ile kaldırılır':'operatör')+'</span></div><button class="mini" data-a="oprm">'+(OPDEL.includes(m)?'geri al':'kaldır')+'</button></div>').join('')
+    +OPADD.map(m=>'<div class="row" data-m="'+esc(m)+'"><div class="nm"><b style="font-size:13.5px">'+esc(m)+'</b><span>Kaydet ile eklenir</span></div><button class="mini" data-a="opun">vazgeç</button></div>').join('');
+  ['p_add','o_add'].forEach(id=>{ $(id).disabled=!CANR; });
+  const L=$('privlist'); if(window.Sortable&&CANR){ if(L._sort){ try{ L._sort.destroy(); }catch(e){} }
+    L._sort=Sortable.create(L,{handle:'.grip',animation:150,draggable:'.row.pr',ghostClass:'drag-ghost',chosenClass:'drag-lift',onEnd:function(){
+      [].slice.call(L.querySelectorAll('.row.pr')).forEach(function(r,i){ const p=PRIV.find(x=>x.id===r.dataset.id); if(p&&p.pos!==(i+1)*10){ p.pos=(i+1)*10; PDIRTY[p.id]=1; } });
+      renderRights(); unsaved(); }}); }
+}
+$('rights').addEventListener('click',e=>{ const b=e.target.closest('button[data-aud]'); if(!b||!CANR) return; const id=e.target.closest('.row').dataset.id;
+  if(b.dataset.aud==='all') delete AUD[id]; else AUD[id]=b.dataset.aud; renderRights(); unsaved(); });
+$('privlist').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!CANR) return; const row=e.target.closest('.row'), p=PRIV.find(x=>x.id===row.dataset.id); if(!p) return;
+  if(b.dataset.a==='edit'){ row.classList.toggle('open'); return; }
+  if(b.dataset.aud){ p.aud=b.dataset.aud; PDIRTY[p.id]=1; renderRights(); unsaved(); } });
+$('privlist').addEventListener('input',e=>{ const i=e.target.closest('input[data-f]'); if(!i||!CANR) return; const row=e.target.closest('.row'), p=PRIV.find(x=>x.id===row.dataset.id); if(!p) return;
+  const f=i.dataset.f, v=i.value.trim(); p[f]=(f==='nm'||f==='href')?v:(v||null); PDIRTY[p.id]=1; unsaved();
+  if(f==='nm') row.querySelector('.nm b').textContent=v; if(f==='href') row.querySelector('.nm span').textContent=v.replace(/^https:\/\//,''); });
+const slug=t=>String(t).toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ö/g,'o').replace(/ç/g,'c').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+$('p_add').addEventListener('click',()=>{ if(!CANR) return; const v=id=>$(id).value.trim(), nm=v('p_nm'), href=v('p_href');
+  if(!nm){ $('p_err').textContent='Ad gerekli.'; return; } if(!/^https:\/\/[^\s]+$/.test(href)){ $('p_err').textContent='Adres https:// ile başlamalı.'; return; }
+  let id=slug(nm)||'app', n=2; const taken=x=>PRIV.some(p=>p.id===x)||APPS.some(a=>a.id===x); const base=id; while(taken(id)) id=base+'-'+(n++);
+  PRIV.push({id:id,nm:nm,nm_en:v('p_nm_en')||null,d:v('p_d')||null,d_en:v('p_d_en')||null,href:href,aud:'me',pos:PRIV.reduce((m,p)=>Math.max(m,p.pos),0)+10}); PDIRTY[id]=1;
+  ['p_nm','p_nm_en','p_d','p_d_en','p_href'].forEach(i=>$(i).value=''); $('p_err').textContent=''; renderRights(); unsaved(); });
+$('o_add').addEventListener('click',()=>{ if(!CANR) return; const m=$('o_mail').value.trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){ $('o_err').textContent='Geçerli bir e-posta yaz.'; return; }
+  if(OPS.includes(m)||OPADD.includes(m)){ $('o_err').textContent='Bu hesap listede.'; return; }
+  OPADD.push(m); $('o_mail').value=''; $('o_err').textContent=''; renderRights(); unsaved(); });
+$('oplist').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!CANR) return; const m=e.target.closest('.row').dataset.m;
+  if(b.dataset.a==='oprm'){ OPDEL.includes(m)?OPDEL.splice(OPDEL.indexOf(m),1):OPDEL.push(m); } if(b.dataset.a==='opun') OPADD=OPADD.filter(x=>x!==m);
+  renderRights(); unsaved(); });
+// what the front door needs of the rights: the audiences of its cards, and the apps set to everyone (they are public, so they travel with the saved config)
+function rightsCfg(){ const aud={}; APPS.forEach(a=>{ if(AUD[a.id]==='op'||AUD[a.id]==='me') aud[a.id]=AUD[a.id]; });
+  const pub=PRIV?PRIV.filter(p=>p.aud==='all').sort((x,y)=>x.pos-y.pos).map(p=>({id:p.id,nm:p.nm,nm_en:p.nm_en||null,d:p.d||null,d_en:p.d_en||null,href:p.href})):PUBRAW;
+  return {aud:aud,pub:pub}; }
+async function loadRights(signedIn){
+  const note=t=>{ $('rnote').style.display=t?'block':'none'; $('rnote').textContent=t||''; };
+  CANR=false; PRIV=null; OPS=[];
+  if(signedIn){ const r=await sb.rpc('apps_role');
+    if(r.error) note('Bu bölüm için veritabanı betiği (apps-roles.sql) bir kez çalıştırılmalı. O zamana kadar burada bir şey değişmez.');
+    else if(r.data!=='admin') note('Bu bölümü yalnız admin değiştirir.');
+    else{ const p=await sb.from('apps_private').select('id,nm,nm_en,d,d_en,href,aud,pos').order('pos'), o=await sb.from('apps_roles').select('email').order('email');
+      if(p.error||o.error) note('Okunamadı: '+((p.error||o.error).message||''));
+      else{ PRIV=p.data||[]; OPS=(o.data||[]).map(x=>x.email); CANR=true; note(''); } } }
+  OPADD=[]; OPDEL=[]; PDIRTY={}; renderRights();
+}
+// writes the changed apps and the operator accounts; gives the first error or nothing
+async function saveRights(){
+  if(!CANR) return null;
+  const bad=PRIV.find(p=>PDIRTY[p.id]&&(!p.nm||!/^https:\/\/[^\s]+$/.test(p.href||''))); if(bad) return {message:'"'+(bad.nm||bad.id)+'": ad ve https:// ile başlayan adres gerekli'};
+  const rows=PRIV.filter(p=>PDIRTY[p.id]).map(p=>({id:p.id,nm:p.nm,nm_en:p.nm_en||null,d:p.d||null,d_en:p.d_en||null,href:p.href,aud:p.aud,pos:p.pos,updated_at:new Date().toISOString()}));
+  if(rows.length){ const r=await sb.from('apps_private').upsert(rows); if(r.error) return r.error; PDIRTY={}; }
+  if(OPADD.length){ const r=await sb.from('apps_roles').insert(OPADD.map(m=>({email:m}))); if(r.error) return r.error; OPS=OPS.concat(OPADD).sort(); OPADD=[]; }
+  if(OPDEL.length){ const r=await sb.from('apps_roles').delete().in('email',OPDEL); if(r.error) return r.error; OPS=OPS.filter(m=>!OPDEL.includes(m)); OPDEL=[]; }
+  renderRights(); return null;
+}
 function paintLook(){
   [].forEach.call(document.querySelectorAll('#alignbtns button'),b=>b.classList.toggle('on',b.dataset.al===ALIGN));
   $('f_head_tr').value=HEAD.tr; $('f_head_en').value=HEAD.en; $('f_sub_tr').value=SUB.tr; $('f_sub_en').value=SUB.en;
@@ -168,7 +278,7 @@ function initSorts(){
   if(L){ if(L._sort){ try{ L._sort.destroy(); }catch(e){} }
     L._sort=Sortable.create(L,{handle:'.grip',animation:150,draggable:'.row.appr',ghostClass:'drag-ghost',chosenClass:'drag-lift',onEnd:function(){
       ORDER=[].slice.call(L.querySelectorAll('.row.appr')).map(function(r){ return r.dataset.id; });
-      render(); initSorts(); $('st').textContent='kaydedilmedi · unsaved'; }}); }
+      render(); renderRights(); initSorts(); $('st').textContent='kaydedilmedi · unsaved'; }}); }
   [].slice.call(document.querySelectorAll('#faces .facewrap')).forEach(function(w){
     if(w._sort){ try{ w._sort.destroy(); }catch(e){} }
     w._sort=Sortable.create(w,{handle:'.grip',animation:150,draggable:'.row',ghostClass:'drag-ghost',chosenClass:'drag-lift',onEnd:function(){
@@ -183,16 +293,19 @@ async function load(){
       if(['left','title','all'].includes(data.cfg.align)) ALIGN=data.cfg.align;
       HEAD=Object.assign({},DEF.head,data.cfg.head||{}); SUB=Object.assign({},DEF.sub,data.cfg.sub||{});
       if(data.cfg.faces){ ['roa','cup','ent'].forEach(k=>{ if(Array.isArray(data.cfg.faces[k])&&data.cfg.faces[k].length) FACES[k]=data.cfg.faces[k].slice(); }); }
-      if(data.cfg.facehide){ ['roa','cup','ent'].forEach(k=>{ if(Array.isArray(data.cfg.facehide[k])) FACEHIDE[k]=data.cfg.facehide[k].slice(); }); } }
+      if(data.cfg.facehide){ ['roa','cup','ent'].forEach(k=>{ if(Array.isArray(data.cfg.facehide[k])) FACEHIDE[k]=data.cfg.facehide[k].slice(); }); }
+      if(data.cfg.aud&&typeof data.cfg.aud==='object') AUD=Object.assign({},data.cfg.aud); if(Array.isArray(data.cfg.pub)) PUBRAW=data.cfg.pub.slice(); }
   }catch(e){}
-  render(); renderFaces(); paintLook(); initSorts();
+  render(); renderFaces(); paintLook(); initSorts(); renderRights();
   const {data:s}=await sb.auth.getSession();
+  await loadRights(!!(s&&s.session));
   if(s&&s.session){ $('save').disabled=false; $('st').textContent='hazır · '+(s.session.user.email||''); }
   else{ $('auth').style.display='block'; $('st').textContent='salt okunur · read-only'; }
 }
 $('save').addEventListener('click',async()=>{
   $('save').disabled=true; $('st').textContent='kaydediliyor...';
-  const {error}=await sb.from('apps_config').upsert({id:1,cfg:{order:ORDER,hidden:HIDDEN,align:ALIGN,head:HEAD,sub:SUB,faces:FACES,facehide:FACEHIDE},updated_at:new Date().toISOString()});
+  let error=await saveRights();
+  if(!error){ const rc=rightsCfg(); ({error}=await sb.from('apps_config').upsert({id:1,cfg:{order:ORDER,hidden:HIDDEN,align:ALIGN,head:HEAD,sub:SUB,faces:FACES,facehide:FACEHIDE,aud:rc.aud,pub:rc.pub},updated_at:new Date().toISOString()})); }
   $('save').disabled=false;
   $('st').textContent=error?('hata: '+error.message):'yayında · live';
 });
