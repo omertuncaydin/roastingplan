@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>CoffeeNutz · Learners</title>
+<link rel="apple-touch-icon" href="coffeenutz-turtle.png">
+<style>
+:root{--bg:#1a1410;--panel:#241c16;--panel2:#201a15;--accent:#c98a3c;--ink:#f3ede4;--muted:#a8998a;--line:#3a2f26;--red:#D8453B;
+  --c-roast:#e07b39;--c-bar:#c9a23c;--c-sens:#3c7a5a;--c-brew:#5596d8;--c-q:#D8453B;--c-ctech:#9a7fd1;--c-other:#8a7263}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:18px;padding-top:calc(18px + env(safe-area-inset-top,0px));padding-bottom:110px}
+.wrap{max-width:1180px;margin:0 auto}
+.brand{font-family:'Arial Black',Helvetica,sans-serif;font-size:20px;white-space:nowrap;color:var(--red)}
+.hdr{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
+.sp{flex:1}
+.sub{color:var(--muted);font-size:12.5px;margin:2px 0 14px}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer}
+.pill{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill.on{border-color:var(--accent);color:var(--accent)}
+.pill.solid{background:var(--accent);color:#1a1410;border-color:var(--accent)}
+.pill:disabled{opacity:.45}
+select.pill{appearance:none;-webkit-appearance:none;padding-right:26px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 14px) 55%,calc(100% - 9px) 55%;background-size:5px 5px;background-repeat:no-repeat;color-scheme:dark}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.search{flex:1;min-width:220px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink);font-size:13.5px}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:5px 10px}
+.lg.on{border-color:var(--accent);color:var(--ink);background:var(--panel2)}
+.lg i,.chip i,.rec>i{width:9px;height:9px;border-radius:3px;display:inline-block;flex:none}
+.gap{width:10px}
+.sec{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 8px;font-weight:700}
+.row{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px;cursor:pointer}
+.row:hover{border-color:var(--muted)}
+.row.on{border-color:var(--accent)}
+.cb{width:22px;height:22px;border-radius:6px;border:1px solid var(--muted);flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:none;color:#1a1410;padding:0}
+.cb.on{background:var(--accent);border-color:var(--accent)}
+.who{width:330px;max-width:100%;display:flex;flex-direction:column;gap:2px;min-width:0}
+.who b{font-size:14.5px}
+.meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.r{text-align:right;width:120px;flex:none}
+.chips{flex:1;display:flex;gap:5px;flex-wrap:wrap;min-width:160px}
+.chip{display:inline-flex;align-items:center;gap:5px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:600}
+.selbar{position:fixed;left:0;right:0;bottom:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 30%);z-index:40}
+.selbar>div{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--accent);border-radius:14px;padding:10px 12px}
+.selbar b{color:var(--accent);font-size:13px}
+#modalWrap{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+#modalWrap .modal{background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 0 0;padding:18px 18px 24px;width:100%;max-width:640px;max-height:88vh;overflow:auto}
+@media(min-width:640px){#modalWrap{align-items:center;padding:20px}#modalWrap .modal{border-radius:16px}}
+.modal h3{margin:0 0 6px;font-size:17px}
+.hidden{display:none!important}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin:6px 0}
+.rec{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:8px 0}
+.rec>div{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.rec b{font-size:13.5px}
+.res{font-size:12px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:4px 22px 4px 10px;background-color:var(--panel2)}
+.res.ok{color:#7fb069;border-color:#3c7a5a}
+.res.bad{color:var(--red);border-color:var(--red)}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;font:12.5px ui-monospace,Menlo,monospace;color:var(--ink);word-break:break-all;margin:8px 0 10px;line-height:1.5;max-height:220px;overflow:auto;white-space:pre-wrap;user-select:all}
+.opt{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+.inp{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);color-scheme:dark}
+.lbl{display:block;margin:10px 0 4px;font-size:12px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.foot{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;max-width:420px;margin:40px auto}
+#toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--panel2);color:var(--ink);border:1px solid var(--accent);padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:99;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+table.chk{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}
+table.chk td{border-top:1px solid var(--line);padding:4px 6px;color:var(--muted)}
+table.chk td:last-child{text-align:right}
+@media(max-width:700px){.r{width:auto;text-align:left}.row{flex-wrap:wrap}.who{width:calc(100% - 40px)}.chips{flex-basis:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div class="brand">CoffeeNutz 🐢</div>
+    <span class="sp"></span>
+    <span class="meta" id="ver" style="opacity:.6"></span>
+    <span id="hdrBtns" class="bar" style="margin:0"></span>
+  </div>
+  <div class="sub" id="sub"></div>
+  <div id="main"></div>
+</div>
+<div class="selbar hidden" id="selbar"><div id="selInner"></div></div>
+<div id="modalWrap" class="hidden" onclick="if(event.target===this) closeModal()"><div class="modal" id="modalBox"></div></div>
+<div id="toast"></div>
+
+<script>
+// CoffeeNutz Learners: the private list of past learners and their course records.
+// Nothing is shown and nothing is fetched before an admin signs in; the rows are guarded in the database
+// (row level security, public.is_hq_admin()), so this file holds no learner data at all.
+const APP_VERSION = "v2026-12-26a";
+const SB = "https://efjvfggwnhqkunjvoyjb.supabase.co";
+const SB_KEY = "sb_publishable_GkkPHLQ8Syldn3sbvt1sDw_vKrBxnfZ"; // publishable key: safe in a browser
+const REST = SB + "/rest/v1";
+const STORE = "cn_learners_admin";
+
+let LANG = "en";
+try{ LANG = localStorage.getItem("cn_learners_lang") || "en"; }catch(_){}
+const STR = {
+  title:["Öğrenciler","Learners"],
+  people:["kişi","people"], records:["kurs kaydı","course records"], record:["kayıt","record"], recordsShort:["kayıt","records"],
+  signIn:["Giriş yap","Sign in"], email:["E-posta","Email"], pass:["Şifre","Password"],
+  signLead:["Bu sayfa yalnızca yönetici hesabıyla açılır.","This page opens for the admin account only."],
+  missing:["E-posta ve şifre gerekli.","Email and password are required."],
+  loginErr:["Giriş başarısız: e-posta veya şifre hatalı.","Sign-in failed: check the email or password."],
+  forbidden:["Bu hesap öğrenci listesini göremez.","This account may not see the learner list."],
+  expired:["Oturum süresi doldu, tekrar giriş yapın.","Session expired, please sign in again."],
+  out:["Çıkış","Sign out"], imp:["İçe aktar","Import"], add:["+ Kayıt","+ Record"],
+  search:["Ad, e-posta, SCA ID veya kurs kodu ara…","Search name, email, SCA ID or course code…"],
+  allYears:["Tüm yıllar","All years"], resAll:["Sonuç: hepsi","Result: all"],
+  sortMost:["Sıra: en çok kurs","Sort: most courses"], sortLast:["Sıra: son kurs","Sort: latest course"], sortName:["Sıra: ad","Sort: name"],
+  selShown:["Görünenleri seç","Select all shown"], unselShown:["Görünenleri bırak","Unselect shown"],
+  none:["Bu filtrelerle öğrenci yok.","No learner matches these filters."],
+  empty:["Henüz kayıt yok. \"İçe aktar\" ile bir yıl dosyası yükleyin.","No records yet. Load a year file with \"Import\"."],
+  noTable:["Veritabanı tabloları yok. Supabase'de learners.sql betiğini bir kez çalıştırın, sonra sayfayı yenileyin.","The database tables are missing. Run learners.sql once in Supabase, then reload this page."],
+  loadErr:["Liste yüklenemedi:","The list could not load:"], loading:["Yükleniyor…","Loading…"],
+  last:["son","last"], selected:["seçili","selected"], addrs:["e-posta adresi","email addresses"], noAddr:["adresi olmayan","without an address"],
+  mailList:["✉ Mail listesi","✉ Mail list"], dlRecords:["Kayıtları indir (.csv)","Download records (.csv)"], clear:["Temizle","Clear"],
+  mlTitle:["Mail listesi","Mail list"], learnersWord:["öğrenci","learners"],
+  mlLead:["Mail uygulamanızın BCC (gizli kopya) satırına yapıştırın; böylece öğrenciler birbirinin adresini görmez.","Paste into the BCC line of your mail app, so learners do not see each other's addresses."],
+  fAddr:["Yalnız adres","Addresses only"], fName:["Ad <adres>","Name <address>"], sComma:["Virgül","Comma"], sSemi:["Noktalı virgül","Semicolon"], sLine:["Satır satır","One per line"],
+  copy:["Kopyala","Copy"], copied:["Kopyalandı.","Copied."], copyErr:["Kopyalanamadı: metni seçip kopyalayın.","Could not copy: select the text and copy it."],
+  dlTxt:[".txt indir","Download .txt"], dlCsv:[".csv indir (ad, e-posta, kurslar)","Download .csv (name, email, courses)"], close:["Kapat","Close"],
+  noteLbl:["Notunuz (firma, görev, şehir). Yalnız siz görürsünüz.","Your note (company, role, city). Only you see it."],
+  nameLbl:["Ad Soyad","Name"], emailLbl:["E-posta (mail listesi bunu kullanır)","Email (the mail list uses this one)"], otherEm:["Önceki adresler","Earlier addresses"],
+  save:["Kaydet","Save"], saved:["Kaydedildi.","Saved."], saveErr:["Kaydedilemedi:","Could not save:"],
+  resSaved:["Sonuç güncellendi.","Result updated."],
+  impTitle:["Yıl dosyası içe aktar","Import a year file"],
+  impLead:["Sohbette verilen .json dosyasını seçin. Önce kontrol tablosu gösterilir; \"İçe aktar\" demeden hiçbir şey yazılmaz. Aynı dosyayı tekrar yüklemek kayıtları çoğaltmaz.","Choose the .json file handed over in the chat. A check table is shown first; nothing is written before you press \"Import\". Loading the same file again does not double anything."],
+  impBad:["Bu dosya öğrenci dosyası değil.","This file is not a learners file."],
+  impNew:["yeni","new"], impKnown:["zaten var","already there"], impGo:["İçe aktar","Import"], impDone:["İçe aktarıldı:","Imported:"],
+  impCourse:["Kurs","Course"], impHead:["Kişi","Learners"], impChk:["Her kursun kişi sayısını panelinizdeki \"Accepted\" sayısıyla karşılaştırın.","Compare each course's head count with \"Accepted\" in your panel."],
+  addTitle:["Kayıt ekle","Add a record"], addLead:["Yeni bir sınıfın öğrencisi için. SCA ID listede varsa kayıt o kişiye eklenir.","For a learner of a new class. If the SCA ID is already listed, the record is added to that person."],
+  scaId:["SCA ID","SCA ID"], course:["Kurs","Course"], code:["Kurs kodu","Course code"], start:["Başlangıç","Start"], end:["Bitiş","End"], result:["Sonuç","Result"], ceNo:["CE numarası (yoksa boş)","CE number (blank if none)"],
+  addMissing:["Eksik: ","Missing: "], addDup:["Bu CE numarası zaten kayıtlı.","That CE number is already recorded."],
+  Pass:["Geçti","Pass"], Fail:["Kaldı","Fail"], Pending:["Bekliyor","Pending"],
+  Foundation:["Foundation","Foundation"], Intermediate:["Intermediate","Intermediate"], Professional:["Professional","Professional"],
+};
+function T(k){ const v = STR[k]; return v ? v[LANG === "en" ? 1 : 0] : k; }
+
+// ---------- courses ----------
+// A record's module and level are read from its SCA course name, so a new course needs nothing here
+// unless it is a new family. Order matters: first match wins.
+const MODULES = [
+  { k:"roast", name:"Roasting", test:/roasting/i },
+  { k:"bar",   name:"Barista",  test:/barista/i },
+  { k:"sens",  name:"Sensory",  test:/sensory/i },
+  { k:"brew",  name:"Brewing",  test:/brewing/i },
+  { k:"q",     name:"Q Grader", test:/q grader/i },
+  { k:"ctech", name:"CTech",    test:/ctech|ctp/i },
+];
+const LEVELS = [["F","Foundation"],["I","Intermediate"],["P","Professional"]];
+// what the "+ Record" form offers; any other course arrives through an import file
+const CATALOG = [
+  "CSP Barista Skills-Foundation","CSP Barista Skills-Intermediate","CSP Barista Skills-Professional",
+  "CSP Brewing-Foundation","CSP Brewing-Intermediate","CSP Brewing-Professional",
+  "CSP Roasting-Foundation","CSP Roasting-Intermediate","CSP Roasting-Professional",
+  "CSP Sensory Skills-Foundation","CSP Sensory Skills-Intermediate","CSP Sensory Skills-Professional",
+  "Q Grader Course","CTechP Water & Preventative Maintenance-Foundation",
+];
+function modOf(name){ for (const m of MODULES) if (m.test.test(name)) return m; return { k:"other", name:"Other" }; }
+function lvlOf(name){ for (const [k, w] of LEVELS) if (new RegExp(w, "i").test(name)) return k; return ""; }
+function shortCourse(name){ return String(name).replace(/^CSP\s+/i, ""); }
+
+// ---------- small helpers ----------
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function fold(s){ return String(s ?? "").replace(/İ/g, "i").replace(/I/g, "i").replace(/ı/g, "i").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+function dmy(iso){ const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? `${m[3]}.${m[2]}.${m[1]}` : ""; }
+function toast(m){ const el = document.getElementById("toast"); el.textContent = m; el.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("show"), 2800); }
+function openModal(html){ document.getElementById("modalBox").innerHTML = html; document.getElementById("modalWrap").classList.remove("hidden"); }
+function closeModal(){ document.getElementById("modalWrap").classList.add("hidden"); document.getElementById("modalBox").innerHTML = ""; }
+function download(name, text, type){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + text], { type: (type || "text/plain") + ";charset=utf-8" }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function csvCell(v){ const s = String(v ?? ""); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+
+// ---------- session ----------
+let ADMIN = null;   // {access_token, refresh_token, expires_at, email}
+function sessLoad(){ try{ const s = JSON.parse(localStorage.getItem(STORE) || "null"); if (s && s.access_token && s.refresh_token) ADMIN = s; }catch(_){} }
+function sessSave(){ try{ if (ADMIN) localStorage.setItem(STORE, JSON.stringify(ADMIN)); else localStorage.removeItem(STORE); }catch(_){} }
+async function signIn(){
+  const email = (document.getElementById("siEmail").value || "").trim(), pass = document.getElementById("siPass").value || "";
+  if (!email || !pass){ toast(T("missing")); return; }
+  const btn = document.getElementById("siGo"); btn.disabled = true;
+  try{
+    const r = await fetch(SB + "/auth/v1/token?grant_type=password", { method:"POST", headers:{ "Content-Type":"application/json", "apikey": SB_KEY }, body: JSON.stringify({ email, password: pass }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.access_token) throw new Error("login");
+    ADMIN = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || Math.floor(Date.now() / 1000) + (j.expires_in || 3600), email: (j.user && j.user.email) || email };
+    sessSave(); await loadAll();
+  }catch(e){ btn.disabled = false; toast(T("loginErr")); }
+}
+async function renew(){
+  const r = await fetch(SB + "/auth/v1/token?grant_type=refresh_token", { method:"POST", headers:{ "Content-Type":"application/json", "apikey": SB_KEY }, body: JSON.stringify({ refresh_token: ADMIN.refresh_token }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token){ signOut(true); throw new Error("expired"); }
+  ADMIN.access_token = j.access_token; ADMIN.refresh_token = j.refresh_token || ADMIN.refresh_token;
+  ADMIN.expires_at = j.expires_at || Math.floor(Date.now() / 1000) + (j.expires_in || 3600);
+  sessSave();
+}
+function signOut(silent){
+  const tok = ADMIN && ADMIN.access_token;
+  ADMIN = null; LEARNERS = []; RECORDS = []; SEL.clear(); sessSave(); closeModal(); render();
+  if (tok && !silent) fetch(SB + "/auth/v1/logout", { method:"POST", headers:{ "apikey": SB_KEY, "Authorization": "Bearer " + tok } }).catch(() => {});
+  if (silent) toast(T("expired"));
+}
+async function api(path, opts){
+  if (!ADMIN) throw new Error("expired");
+  if (ADMIN.expires_at && ADMIN.expires_at - 60 < Date.now() / 1000) await renew();
+  const call = () => fetch(REST + path, Object.assign({}, opts, { headers: Object.assign({ "apikey": SB_KEY, "Authorization": "Bearer " + ADMIN.access_token, "Content-Type": "application/json" }, (opts && opts.headers) || {}) }));
+  let r = await call();
+  if (r.status === 401){ await renew(); r = await call(); }
+  if (r.status === 401){ signOut(true); throw new Error("expired"); }
+  const text = await r.text(); let j = null; try{ j = text ? JSON.parse(text) : null; }catch(_){}
+  if (!r.ok){ const e = new Error((j && (j.message || j.error)) || ("HTTP " + r.status)); e.status = r.status; e.code = j && j.code; throw e; }
+  return j;
+}
+async function readAll(table, order){
+  const out = []; const page = 1000;
+  for (let from = 0; ; from += page){
+    const part = await api(`/${table}?select=*&order=${order}&limit=${page}&offset=${from}`);
+    out.push(...(part || []));
+    if (!part || part.length < page) break;
+  }
+  return out;
+}
+
+// ---------- data ----------
+let LEARNERS = [], RECORDS = [], STATE = "out";   // out | loading | ready | notable | error
+let ERR = "";
+const SEL = new Set();
+const F = { q:"", year:"", result:"", sort:"most", mods:new Set(), lvls:new Set() };
+let PEOPLE = [];   // learners with their records, rebuilt after every load
+function rebuild(){
+  const by = new Map(LEARNERS.map(l => [l.sca_id, Object.assign({}, l, { recs: [] })]));
+  for (const r of RECORDS){ const p = by.get(r.sca_id); if (p) p.recs.push(Object.assign({}, r, { mod: modOf(r.course_name), lvl: lvlOf(r.course_name) })); }
+  PEOPLE = [...by.values()];
+  for (const p of PEOPLE){
+    p.recs.sort((a, b) => a.start_date.localeCompare(b.start_date) || a.ce.localeCompare(b.ce));
+    p.last = p.recs.length ? p.recs[p.recs.length - 1].start_date : "";
+    p.hay = fold([p.name, p.email, (p.other_emails || []).join(" "), p.sca_id, p.note, p.recs.map(r => r.course_code + " " + r.course_name + " " + r.ce).join(" ")].join(" "));
+  }
+}
+async function loadAll(){
+  STATE = "loading"; render();
+  try{
+    LEARNERS = await readAll("learners", "sca_id");
+    RECORDS = await readAll("learner_records", "ce");
+    STATE = "ready"; rebuild();
+  }catch(e){
+    if (e.message === "expired") return;
+    if (e.status === 404 || e.code === "PGRST205" || e.code === "42P01") STATE = "notable";
+    else if (e.status === 403 || e.code === "42501"){ STATE = "out"; ADMIN = null; sessSave(); toast(T("forbidden")); }
+    else { STATE = "error"; ERR = e.message; }
+  }
+  render();
+}
+function recPass(r){
+  if (F.year && r.start_date.slice(0, 4) !== F.year) return false;
+  if (F.result && r.result !== F.result) return false;
+  if (F.mods.size && !F.mods.has(r.mod.k)) return false;
+  if (F.lvls.size && !F.lvls.has(r.lvl)) return false;
+  return true;
+}
+const filtering = () => !!(F.year || F.result || F.mods.size || F.lvls.size);
+function shown(){
+  const words = fold(F.q).split(/\s+/).filter(Boolean);
+  const list = PEOPLE.filter(p => words.every(w => p.hay.includes(w)) && (filtering() ? p.recs.some(recPass) : true));
+  const cmp = { most: (a, b) => b.recs.length - a.recs.length || b.last.localeCompare(a.last), last: (a, b) => b.last.localeCompare(a.last), name: (a, b) => fold(a.name).localeCompare(fold(b.name)) }[F.sort];
+  return list.sort((a, b) => cmp(a, b) || a.sca_id.localeCompare(b.sca_id));
+}
+function chipsOf(p){
+  const by = new Map();
+  for (const r of p.recs){ const e = by.get(r.mod.k) || { m: r.mod, l: new Set() }; if (r.lvl) e.l.add(r.lvl); by.set(r.mod.k, e); }
+  return [...by.values()].map(e => `<span class="chip"><i style="background:var(--c-${e.m.k})"></i>${esc(e.m.name)}${e.l.size ? " " + ["F","I","P"].filter(x => e.l.has(x)).join("+") : ""}</span>`).join("");
+}
+
+// ---------- render ----------
+function setLang(l){ LANG = l === "tr" ? "tr" : "en"; try{ localStorage.setItem("cn_learners_lang", LANG); }catch(_){} render(); }
+function render(){
+  document.documentElement.lang = LANG;
+  document.getElementById("ver").textContent = APP_VERSION;
+  const langBtns = `<button class="pill${LANG === "tr" ? " on" : ""}" id="langTR" onclick="setLang('tr')">TR</button><button class="pill${LANG === "en" ? " on" : ""}" id="langEN" onclick="setLang('en')">EN</button>`;
+  const hb = document.getElementById("hdrBtns"), main = document.getElementById("main"), sub = document.getElementById("sub");
+  if (!ADMIN){
+    hb.innerHTML = langBtns; sub.textContent = T("title");
+    main.innerHTML = `<div class="card" id="signCard"><h3 style="margin:0 0 6px">${T("signIn")}</h3><p class="note">${T("signLead")}</p>
+      <label class="lbl">${T("email")}</label><input type="email" id="siEmail" class="inp" autocomplete="username" autocapitalize="off">
+      <label class="lbl">${T("pass")}</label><input type="password" id="siPass" class="inp" autocomplete="current-password" onkeydown="if(event.key==='Enter') signIn()">
+      <div class="foot"><button class="pill solid" id="siGo" onclick="signIn()">${T("signIn")}</button></div></div>`;
+    renderSel(); return;
+  }
+  hb.innerHTML = (STATE === "ready" ? `<button class="pill" id="btnAdd" onclick="openAdd()">${T("add")}</button><button class="pill" id="btnImport" onclick="openImport()">${T("imp")}</button>` : "") + langBtns + `<button class="pill" id="btnOut" onclick="signOut()">${T("out")}</button>`;
+  if (STATE !== "ready"){
+    sub.textContent = T("title");
+    main.innerHTML = `<p class="note" id="stateMsg">${STATE === "loading" ? T("loading") : STATE === "notable" ? T("noTable") : esc(T("loadErr") + " " + ERR)}</p>`;
+    renderSel(); return;
+  }
+  sub.textContent = `${T("title")} · ${PEOPLE.length} ${T("people")}, ${RECORDS.length} ${T("records")}`;
+  const years = [...new Set(RECORDS.map(r => r.start_date.slice(0, 4)))].sort().reverse();
+  const usedMods = MODULES.filter(m => PEOPLE.some(p => p.recs.some(r => r.mod.k === m.k))).concat(PEOPLE.some(p => p.recs.some(r => r.mod.k === "other")) ? [{ k:"other", name:"Other" }] : []);
+  const list = shown();
+  const allOn = list.length > 0 && list.every(p => SEL.has(p.sca_id));
+  main.innerHTML = `
+    <div class="bar"><input class="search" id="q" placeholder="${T("search")}" value="${esc(F.q)}" oninput="F.q=this.value; renderList()">
+      <select class="pill${F.year ? " on" : ""}" id="fYear" onchange="F.year=this.value; render()"><option value="">${T("allYears")}</option>${years.map(y => `<option${y === F.year ? " selected" : ""}>${y}</option>`).join("")}</select>
+      <select class="pill${F.result ? " on" : ""}" id="fRes" onchange="F.result=this.value; render()"><option value="">${T("resAll")}</option>${["Pass","Fail","Pending"].map(x => `<option value="${x}"${x === F.result ? " selected" : ""}>${T(x)}</option>`).join("")}</select>
+      <select class="pill" id="fSort" onchange="F.sort=this.value; renderList()">${[["most","sortMost"],["last","sortLast"],["name","sortName"]].map(([v, k]) => `<option value="${v}"${v === F.sort ? " selected" : ""}>${T(k)}</option>`).join("")}</select></div>
+    <div class="bar" id="chipsBar">${usedMods.map(m => `<button class="lg${F.mods.has(m.k) ? " on" : ""}" data-mod="${m.k}" onclick="tgl(F.mods,'${m.k}')"><i style="background:var(--c-${m.k})"></i>${esc(m.name)}</button>`).join("")}
+      <span class="gap"></span>${LEVELS.map(([k, w]) => `<button class="lg${F.lvls.has(k) ? " on" : ""}" data-lvl="${k}" onclick="tgl(F.lvls,'${k}')">${w}</button>`).join("")}
+      <span class="sp"></span><button class="pill" id="btnSelShown" onclick="selShown()"></button></div>
+    <div class="sec" id="listTitle"></div><div id="list"></div>`;
+  renderList();
+}
+function tgl(set, k){ if (set.has(k)) set.delete(k); else set.add(k); render(); }
+function renderList(){
+  const list = shown(), el = document.getElementById("list"); if (!el) return;
+  document.getElementById("listTitle").textContent = `${T("title")} (${list.length})`;
+  const allOn = list.length > 0 && list.every(p => SEL.has(p.sca_id));
+  const b = document.getElementById("btnSelShown"); b.textContent = allOn ? T("unselShown") : T("selShown"); b.disabled = !list.length;
+  el.innerHTML = list.map(p => {
+    const on = SEL.has(p.sca_id), n = p.recs.length;
+    return `<div class="row${on ? " on" : ""}" data-id="${esc(p.sca_id)}" onclick="openLearner(this.dataset.id)">
+      <button class="cb${on ? " on" : ""}" aria-label="select" onclick="event.stopPropagation(); pick(this.parentNode.dataset.id)">${on ? "✓" : ""}</button>
+      <div class="who"><b>${esc(p.name)}</b><span class="meta">${esc(p.email || "")}${p.email ? " · " : ""}${esc(p.sca_id)}</span></div>
+      <div class="chips">${chipsOf(p)}</div>
+      <div class="meta r">${n} ${n === 1 ? T("record") : T("recordsShort")}${p.last ? `<br>${T("last")} ${dmy(p.last)}` : ""}</div></div>`;
+  }).join("") || `<p class="note" id="noRows">${PEOPLE.length ? T("none") : T("empty")}</p>`;
+  renderSel();
+}
+function pick(id){ if (SEL.has(id)) SEL.delete(id); else SEL.add(id); renderList(); }
+function selShown(){ const list = shown(); const allOn = list.every(p => SEL.has(p.sca_id)); list.forEach(p => allOn ? SEL.delete(p.sca_id) : SEL.add(p.sca_id)); renderList(); }
+function selPeople(){ return PEOPLE.filter(p => SEL.has(p.sca_id)).sort((a, b) => fold(a.name).localeCompare(fold(b.name))); }
+function selMails(){ const seen = new Set(), out = []; for (const p of selPeople()){ const e = (p.email || "").trim().toLowerCase(); if (e && !seen.has(e)){ seen.add(e); out.push({ name: p.name, email: e }); } } return out; }
+function renderSel(){
+  const bar = document.getElementById("selbar");
+  if (!ADMIN || STATE !== "ready" || !SEL.size){ bar.classList.add("hidden"); return; }
+  const ppl = selPeople(), mails = selMails(), without = ppl.filter(p => !(p.email || "").trim()).length;
+  bar.classList.remove("hidden");
+  document.getElementById("selInner").innerHTML = `<b id="selCount">${ppl.length} ${T("selected")}</b><span class="meta" style="flex:1" id="selMeta">${mails.length} ${T("addrs")}${without ? ` · ${without} ${T("noAddr")}` : ""}</span>
+    <button class="pill solid" id="btnMail" onclick="openMail()">${T("mailList")}</button><button class="pill" id="btnRecCsv" onclick="dlRecords()">${T("dlRecords")}</button><button class="pill" id="btnClear" onclick="SEL.clear(); renderList()">${T("clear")}</button>`;
+}
+
+// ---------- mail list ----------
+const ML = { names:false, sep:"comma" };
+function mailText(){
+  const items = selMails().map(m => ML.names ? `${m.name.replace(/[<>",;]/g, " ").replace(/\s+/g, " ").trim()} <${m.email}>` : m.email);
+  return items.join(ML.sep === "comma" ? ", " : ML.sep === "semi" ? "; " : "\n");
+}
+function openMail(){
+  const n = selMails().length;
+  openModal(`<h3 id="mlTitle">${T("mlTitle")} · ${n} ${T("addrs")}</h3><p class="note">${T("mlLead")}</p>
+    <div class="opt"><button class="pill${!ML.names ? " on" : ""}" id="mlAddr" onclick="ML.names=false; openMail()">${T("fAddr")}</button><button class="pill${ML.names ? " on" : ""}" id="mlName" onclick="ML.names=true; openMail()">${esc(T("fName"))}</button><span class="gap"></span>
+      ${[["comma","sComma"],["semi","sSemi"],["line","sLine"]].map(([v, k]) => `<button class="pill${ML.sep === v ? " on" : ""}" data-sep="${v}" onclick="ML.sep='${v}'; openMail()">${T(k)}</button>`).join("")}</div>
+    <div class="box" id="mlBox">${esc(mailText())}</div>
+    <div class="opt"><button class="pill solid" id="mlCopy" onclick="copyMail()">${T("copy")}</button><button class="pill" id="mlTxt" onclick="download('mail-list.txt', mailText())">${T("dlTxt")}</button><button class="pill" id="mlCsv" onclick="dlMailCsv()">${T("dlCsv")}</button><span class="sp"></span><button class="pill" onclick="closeModal()">${T("close")}</button></div>`);
+}
+async function copyMail(){
+  const text = mailText();
+  try{ await navigator.clipboard.writeText(text); toast(T("copied")); }
+  catch(_){ try{ const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); toast(ok ? T("copied") : T("copyErr")); }catch(e){ toast(T("copyErr")); } }
+}
+function dlMailCsv(){
+  const rows = [["name","email","sca_id","courses","last_course"]].concat(selPeople().map(p => [p.name, p.email || "", p.sca_id, p.recs.map(r => shortCourse(r.course_name) + " " + r.start_date.slice(0, 4)).join(" | "), p.last]));
+  download("mail-list.csv", rows.map(r => r.map(csvCell).join(",")).join("\n"), "text/csv");
+}
+function dlRecords(){
+  const rows = [["name","email","sca_id","ce","course_name","course_code","start_date","end_date","result"]];
+  for (const p of selPeople()) for (const r of p.recs) rows.push([p.name, p.email || "", p.sca_id, r.ce, r.course_name, r.course_code, r.start_date, r.end_date || "", r.result]);
+  download("learner-records.csv", rows.map(r => r.map(csvCell).join(",")).join("\n"), "text/csv");
+}
+
+// ---------- one learner ----------
+let CUR = "";   // the learner whose page is open
+function openLearner(id){
+  const p = PEOPLE.find(x => x.sca_id === id); if (!p) return;
+  CUR = id;
+  openModal(`<h3>${esc(p.name)}</h3><p class="note">${esc(p.sca_id)} · ${p.recs.length} ${p.recs.length === 1 ? T("record") : T("recordsShort")}</p>
+    ${p.recs.slice().reverse().map(r => `<div class="rec" data-ce="${esc(r.ce)}"><i style="background:var(--c-${r.mod.k})"></i><div><b>${esc(shortCourse(r.course_name))}</b><span class="meta">${dmy(r.start_date)}${r.end_date && r.end_date !== r.start_date ? " – " + dmy(r.end_date) : ""} · ${esc(r.course_code)} · ${esc(r.ce)}</span></div>
+      <select class="pill res ${r.result === "Pass" ? "ok" : r.result === "Fail" ? "bad" : ""}" onchange="setResult(this.closest('.rec').dataset.ce, this.value)">${["Pass","Fail","Pending"].map(x => `<option value="${x}"${x === r.result ? " selected" : ""}>${T(x)}</option>`).join("")}</select></div>`).join("")}
+    <div class="grid2"><div><label class="lbl">${T("nameLbl")}</label><input class="inp" id="leName" value="${esc(p.name)}"></div><div><label class="lbl">${T("emailLbl")}</label><input class="inp" id="leEmail" type="email" value="${esc(p.email || "")}"></div></div>
+    ${(p.other_emails || []).length ? `<p class="note">${T("otherEm")}: ${esc(p.other_emails.join(", "))}</p>` : ""}
+    <label class="lbl">${T("noteLbl")}</label><textarea class="inp" id="leNote" rows="3">${esc(p.note || "")}</textarea>
+    <div class="foot"><button class="pill solid" id="leSave" onclick="saveLearner()">${T("save")}</button><button class="pill" onclick="closeModal()">${T("close")}</button></div>`);
+}
+async function setResult(ce, result){
+  const id = CUR;
+  try{
+    await api(`/learner_records?ce=eq.${encodeURIComponent(ce)}`, { method:"PATCH", headers:{ "Prefer":"return=minimal" }, body: JSON.stringify({ result }) });
+    const r = RECORDS.find(x => x.ce === ce); if (r) r.result = result;
+    rebuild(); renderList(); openLearner(id); toast(T("resSaved"));
+  }catch(e){ if (e.message !== "expired") toast(T("saveErr") + " " + e.message); openLearner(id); }
+}
+async function saveLearner(){
+  const id = CUR;
+  const p = LEARNERS.find(x => x.sca_id === id); if (!p) return;
+  const name = document.getElementById("leName").value.trim(), email = document.getElementById("leEmail").value.trim().toLowerCase(), note = document.getElementById("leNote").value.trim();
+  if (!name){ toast(T("addMissing") + T("nameLbl")); return; }
+  const patch = { name, email: email || null, note };
+  if (p.email && email !== p.email) patch.other_emails = [...new Set([...(p.other_emails || []), p.email])].filter(x => x !== email);
+  const btn = document.getElementById("leSave"); btn.disabled = true;
+  try{
+    await api(`/learners?sca_id=eq.${encodeURIComponent(id)}`, { method:"PATCH", headers:{ "Prefer":"return=minimal" }, body: JSON.stringify(patch) });
+    Object.assign(p, patch); rebuild(); closeModal(); renderList(); toast(T("saved"));
+  }catch(e){ btn.disabled = false; if (e.message !== "expired") toast(T("saveErr") + " " + e.message); }
+}
+
+// ---------- writing learners and records (import file, single record) ----------
+// A learner keeps the address of the newest record; an address that gives way is kept under "earlier addresses".
+// Name, note and an address changed by hand are never overwritten by an older record.
+function mergeLearners(incomingLearners, incomingRecords){
+  const newest = new Map();
+  for (const r of RECORDS.concat(incomingRecords)){ const d = newest.get(r.sca_id); if (!d || r.start_date > d) newest.set(r.sca_id, r.start_date); }
+  const rows = [];
+  for (const l of incomingLearners){
+    const cur = LEARNERS.find(x => x.sca_id === l.sca_id), email = (l.email || "").trim().toLowerCase() || null;
+    if (!cur){ rows.push({ sca_id: l.sca_id, name: l.name, email, other_emails: [], note: "" }); continue; }
+    const lastOfFile = incomingRecords.filter(r => r.sca_id === l.sca_id).map(r => r.start_date).sort().pop() || "";
+    const fileIsNewest = lastOfFile && lastOfFile >= (RECORDS.filter(r => r.sca_id === l.sca_id).map(r => r.start_date).sort().pop() || "");
+    const others = new Set(cur.other_emails || []);
+    let mail = cur.email;
+    if (email && email !== cur.email){ if (fileIsNewest || !cur.email){ if (cur.email) others.add(cur.email); mail = email; } else others.add(email); }
+    others.delete(mail);
+    rows.push({ sca_id: cur.sca_id, name: cur.name, email: mail, other_emails: [...others], note: cur.note || "" });
+  }
+  return rows;
+}
+async function writeRows(learnerRows, recordRows){
+  const up = (table, key, rows) => api(`/${table}?on_conflict=${key}`, { method:"POST", headers:{ "Prefer":"resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(rows) });
+  for (let i = 0; i < learnerRows.length; i += 500) await up("learners", "sca_id", learnerRows.slice(i, i + 500));
+  for (let i = 0; i < recordRows.length; i += 500) await up("learner_records", "ce", recordRows.slice(i, i + 500));
+}
+
+// ---------- import ----------
+let IMP = null;
+function openImport(){
+  IMP = null;
+  openModal(`<h3>${T("impTitle")}</h3><p class="note">${T("impLead")}</p>
+    <input type="file" id="impFile" accept=".json,application/json" class="inp" onchange="readImport(this.files[0])">
+    <div id="impPrev"></div>
+    <div class="foot"><button class="pill solid" id="impGo" disabled onclick="doImport()">${T("impGo")}</button><button class="pill" onclick="closeModal()">${T("close")}</button></div>`);
+}
+function checkImport(j){
+  if (!j || j.format !== "coffeenutz-learners-1" || !Array.isArray(j.learners) || !Array.isArray(j.records)) return null;
+  const ids = new Set(j.learners.map(l => l.sca_id));
+  const okL = j.learners.every(l => l && typeof l.sca_id === "string" && l.sca_id && typeof l.name === "string" && l.name);
+  const okR = j.records.every(r => r && typeof r.ce === "string" && r.ce && ids.has(r.sca_id) && r.course_code && r.course_name && /^\d{4}-\d{2}-\d{2}$/.test(r.start_date || ""));
+  return okL && okR ? j : null;
+}
+async function readImport(file){
+  const prev = document.getElementById("impPrev"), go = document.getElementById("impGo");
+  let j = null; try{ j = checkImport(JSON.parse(await file.text())); }catch(_){}
+  if (!j){ IMP = null; go.disabled = true; prev.innerHTML = `<p class="note" id="impBad" style="color:var(--red)">${T("impBad")}</p>`; return; }
+  IMP = j;
+  const knownL = new Set(LEARNERS.map(l => l.sca_id)), knownR = new Set(RECORDS.map(r => r.ce));
+  const newL = j.learners.filter(l => !knownL.has(l.sca_id)).length, newR = j.records.filter(r => !knownR.has(r.ce)).length;
+  const by = new Map(); for (const r of j.records) by.set(r.course_code, (by.get(r.course_code) || { n: 0, name: r.course_name, d: r.start_date })); for (const r of j.records) by.get(r.course_code).n++;
+  prev.innerHTML = `<p class="note" id="impSum"><b>${j.learners.length}</b> ${T("people")} (${newL} ${T("impNew")}, ${j.learners.length - newL} ${T("impKnown")}) · <b>${j.records.length}</b> ${T("records")} (${newR} ${T("impNew")}, ${j.records.length - newR} ${T("impKnown")})</p>
+    <p class="note">${T("impChk")}</p>
+    <div style="max-height:240px;overflow:auto"><table class="chk" id="impTable"><tr><td><b>${T("impCourse")}</b></td><td><b>${T("impHead")}</b></td></tr>${[...by.entries()].sort((a, b) => b[1].d.localeCompare(a[1].d)).map(([code, v]) => `<tr><td>${esc(code)} · ${esc(shortCourse(v.name))}</td><td>${v.n}</td></tr>`).join("")}</table></div>`;
+  go.disabled = false;
+}
+async function doImport(){
+  if (!IMP) return;
+  const go = document.getElementById("impGo"); go.disabled = true;
+  const recs = IMP.records.map(r => ({ ce: r.ce, sca_id: r.sca_id, course_code: r.course_code, course_name: r.course_name, start_date: r.start_date, end_date: r.end_date || null, result: r.result || "Pending", acceptance: r.acceptance || "Accepted", ast: r.ast || null }));
+  try{
+    await writeRows(mergeLearners(IMP.learners, recs), recs);
+    const n = IMP.records.length, m = IMP.learners.length; IMP = null; closeModal(); await loadAll(); toast(`${T("impDone")} ${m} ${T("people")}, ${n} ${T("recordsShort")}`);
+  }catch(e){ go.disabled = false; if (e.message !== "expired") toast(T("saveErr") + " " + e.message); }
+}
+
+// ---------- one record by hand ----------
+function openAdd(){
+  openModal(`<h3>${T("addTitle")}</h3><p class="note">${T("addLead")}</p>
+    <div class="grid2"><div><label class="lbl">${T("scaId")}</label><input class="inp" id="adSca" placeholder="SCA-000000" oninput="addKnown()"></div><div><label class="lbl">${T("nameLbl")}</label><input class="inp" id="adName"></div></div>
+    <label class="lbl">${T("email")}</label><input class="inp" id="adEmail" type="email">
+    <label class="lbl">${T("course")}</label><select class="inp" id="adCourse"><option value=""></option>${CATALOG.map(c => `<option>${esc(c)}</option>`).join("")}</select>
+    <div class="grid2"><div><label class="lbl">${T("code")}</label><input class="inp" id="adCode" placeholder="TR-…"></div><div><label class="lbl">${T("ceNo")}</label><input class="inp" id="adCe" placeholder="CE-000000"></div></div>
+    <div class="grid2"><div><label class="lbl">${T("start")}</label><input class="inp" id="adStart" type="date" onchange="if(!document.getElementById('adEnd').value) document.getElementById('adEnd').value=this.value"></div><div><label class="lbl">${T("end")}</label><input class="inp" id="adEnd" type="date"></div></div>
+    <label class="lbl">${T("result")}</label><select class="inp" id="adRes">${["Pending","Pass","Fail"].map(x => `<option value="${x}">${T(x)}</option>`).join("")}</select>
+    <div class="foot"><button class="pill solid" id="adSave" onclick="saveAdd()">${T("save")}</button><button class="pill" onclick="closeModal()">${T("close")}</button></div>`);
+}
+function addKnown(){
+  const p = LEARNERS.find(x => x.sca_id === document.getElementById("adSca").value.trim().toUpperCase()); if (!p) return;
+  document.getElementById("adName").value = p.name; document.getElementById("adEmail").value = p.email || "";
+}
+async function saveAdd(){
+  const g = id => document.getElementById(id).value.trim();
+  const f = { sca_id: g("adSca").toUpperCase(), name: g("adName"), email: g("adEmail").toLowerCase(), course_name: g("adCourse"), course_code: g("adCode").toUpperCase(), ce: g("adCe").toUpperCase(), start_date: g("adStart"), end_date: g("adEnd"), result: g("adRes") };
+  const miss = [["sca_id","scaId"],["name","nameLbl"],["course_name","course"],["course_code","code"],["start_date","start"]].filter(([k]) => !f[k]).map(([, l]) => T(l));
+  if (miss.length){ toast(T("addMissing") + miss.join(", ")); return; }
+  if (!f.ce) f.ce = "X-" + f.sca_id.replace(/[^A-Z0-9]/g, "") + "-" + f.course_code.replace(/[^A-Z0-9]/g, "");   // no CE number at hand: a key of its own
+  if (RECORDS.some(r => r.ce === f.ce)){ toast(T("addDup")); return; }
+  const rec = { ce: f.ce, sca_id: f.sca_id, course_code: f.course_code, course_name: f.course_name, start_date: f.start_date, end_date: f.end_date || f.start_date, result: f.result, acceptance: "Accepted", ast: null };
+  const btn = document.getElementById("adSave"); btn.disabled = true;
+  try{
+    await writeRows(mergeLearners([{ sca_id: f.sca_id, name: f.name, email: f.email }], [rec]), [rec]);
+    closeModal(); await loadAll(); toast(T("saved"));
+  }catch(e){ btn.disabled = false; if (e.message !== "expired") toast(T("saveErr") + " " + e.message); }
+}
+
+sessLoad();
+render();
+if (ADMIN) loadAll();
+</script>
+</body>
+</html>
