@@ -79,9 +79,11 @@ a.card{position:relative}
 .fav{position:absolute;top:-9px;right:-7px;width:25px;height:25px;border-radius:50%;background:var(--paper);border:1.5px solid var(--line);color:var(--soft);display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;font-size:14px;font-weight:400;line-height:1;cursor:pointer;z-index:1}
 .fav::after{content:'';position:absolute;inset:-7px}   /* a larger place to touch */
 .fav.on{color:var(--terra);border-color:var(--terra);background:var(--terraSoft)}
-.fgrip{color:var(--soft);font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;font-size:18px;font-weight:400;line-height:1;padding:4px 4px 4px 0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
+.fgrip{color:var(--soft);font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;font-size:18px;font-weight:400;line-height:1;padding:3px 4px 3px 0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
 a.card.fdrag{border-color:var(--terra);box-shadow:0 8px 20px rgba(90,70,40,.25)}
 a.card.fdrag .fgrip{cursor:grabbing}
+a.card.fghost{opacity:.35}
+a.card.sortable-fallback{background:var(--card)!important;opacity:1!important}   /* the lifted card is solid, so the place it left does not show through it */
 .catrow{display:flex;gap:7px;flex-wrap:wrap;margin:22px 0 0}
 .catp{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:700;color:var(--soft);cursor:pointer;display:inline-flex;align-items:center}
 .catp.on{border-color:var(--terra);color:var(--terra);background:var(--terraSoft)}
@@ -261,7 +263,7 @@ body.align-title .faceq,body.align-all .faceq{text-align:center}
       <span class="en">You can use our apps free of charge for your scientific research.</span>
     </div>
     <div class="pills">
-      <span class="hpill" id="ver">v2026-12-26d</span>
+      <span class="hpill" id="ver">v2026-12-26e</span>
       <span class="hpill chip" onclick="location.href=location.pathname+'?v='+Date.now()"><span class="tr">Yenile</span><span class="en">Refresh</span></span>
       <span class="hpill chip" id="langBtn" onclick="setLang(document.body.classList.contains('lang-en')?'tr':'en')">EN</span>
       <span class="hpill" id="who" style="display:none"></span>
@@ -387,8 +389,8 @@ function gKeep(j){ var s=j?{a:j.access_token,r:j.refresh_token,x:Math.floor(Date
 function gCall(path,tok,body,method){ return fetch(SB+path,{method:method||(body?'POST':'GET'),headers:{apikey:SBK,Authorization:'Bearer '+(tok||SBK),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}); }
 function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return '&#'+c.charCodeAt(0)+';'; }); }
 function two(tr,en,tag){ return (en&&en!==tr)?('<'+tag+' class="tr">'+esc(tr)+'</'+tag+'><'+tag+' class="en">'+esc(en)+'</'+tag+'>'):esc(tr); }
-function privCard(a){ if(!a||!/^https:\/\//.test(a.href||'')||!a.nm) return '';
-  return '<a class="card quiet" data-priv="'+esc(a.id)+'" href="'+esc(a.href)+'"><div class="t">'+((a.nm_en&&a.nm_en!==a.nm)?two(a.nm,a.nm_en,'span'):esc(a.nm))+' '+favStar(a.id)+'<span class="arw">&#8599;</span></div>'
+function privCard(a,grip){ if(!a||!/^https:\/\//.test(a.href||'')||!a.nm) return '';
+  return '<a class="card quiet" draggable="false" data-priv="'+esc(a.id)+'" data-aud="'+(a.aud==='op'||a.aud==='me'?a.aud:'all')+'" href="'+esc(a.href)+'"><div class="t">'+(grip===true?'<span class="fgrip">&#8801;</span>':'')+((a.nm_en&&a.nm_en!==a.nm)?two(a.nm,a.nm_en,'span'):esc(a.nm))+' '+favStar(a.id)+'<span class="arw">&#8599;</span></div>'
     +(a.d?((a.d_en&&a.d_en!==a.d)?('<div class="d tr">'+esc(a.d)+'</div><div class="d en">'+esc(a.d_en)+'</div>'):('<div class="d">'+esc(a.d)+'</div>')):'')+'</a>'; }
 /* v12-26d favourites: anyone marks cards with their star; the marked ones stand first on the page, over the cards, and are ordered by dragging their grip.
    A visitor's are kept in this browser (this device, until the browser's data for the site is cleared). A signed-in account's are kept per account:
@@ -412,31 +414,39 @@ function paintFavs(mine){
   var box=document.getElementById('favs'); if(!box) return; var h='';
   FAVS.forEach(function(id){ if(!IDOK.test(id)) return; var c=document.querySelector('[data-app="'+id+'"]');
     if(c){ if(c.classList.contains('audhidden')||c.classList.contains('apphidden')) return;   /* a card this account does not see */
-      var a=document.createElement('a'); a.className='card quiet'; a.setAttribute('data-favc',id); if(c.getAttribute('href')) a.setAttribute('href',c.getAttribute('href'));
+      var a=document.createElement('a'); a.className='card quiet'; a.setAttribute('draggable','false'); a.setAttribute('data-favc',id); if(c.getAttribute('href')) a.setAttribute('href',c.getAttribute('href'));
       var t=c.querySelector('.t').cloneNode(true); [].slice.call(t.querySelectorAll('.soontag,.betatag')).forEach(function(x){ x.parentNode.removeChild(x); });
       var g=document.createElement('span'); g.className='fgrip'; g.innerHTML='&#8801;'; t.insertBefore(g,t.firstChild); a.appendChild(t);
       [].slice.call(c.querySelectorAll('.d')).forEach(function(d){ a.appendChild(d.cloneNode(true)); }); h+=a.outerHTML; return; }
-    var p=mine.filter(function(x){ return x&&x.id===id; })[0]; if(p) h+=privCard(p).replace('data-priv="','data-favc="').replace('<div class="t">','<div class="t"><span class="fgrip">&#8801;</span>'); });
+    var p=mine.filter(function(x){ return x&&x.id===id; })[0]; if(p) h+=privCard(p,true).replace('data-priv="','data-favc="'); });
   if(h) h='<div class="privlab" style="margin-top:0"><span class="tr">favoriler</span><span class="en">favourites</span></div>'+h+'<div class="divider"></div>';
   if(box.innerHTML!==h) box.innerHTML=h;
 }
 /* the order as it stands, sent up in one go */
 function fOrder(tok){ var t=Date.now(), m=MAIL.toLowerCase(); return fetch(SB+'/rest/v1/apps_favs?on_conflict=email,app_id',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+tok,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify(FAVS.map(function(id,i){ return {email:m,app_id:id,pos:t+i}; }))}).catch(function(){}); }
-/* drag a favourite by its grip: the card follows the pointer past its neighbours; let go and that order is kept */
-var DRAG=null;
-document.addEventListener('pointerdown',function(ev){ var g=ev.target.closest?ev.target.closest('.fgrip'):null, card=g&&g.closest('#favs a.card'); if(!card) return; ev.preventDefault();
-  DRAG={el:card,moved:false}; card.classList.add('fdrag'); });
-document.addEventListener('pointermove',function(ev){ if(!DRAG) return; ev.preventDefault();
-  var cards=[].slice.call(document.querySelectorAll('#favs a.card')), y=ev.clientY, i, c, r, mid, first;
-  for(i=0;i<cards.length;i++){ c=cards[i]; if(c===DRAG.el) continue; r=c.getBoundingClientRect(); mid=r.top+r.height/2; first=!!(c.compareDocumentPosition(DRAG.el)&2);   /* the dragged card stands before this one */
-    if(first&&y>mid){ c.parentNode.insertBefore(DRAG.el,c.nextSibling); DRAG.moved=true; }
-    else if(!first&&y<mid){ c.parentNode.insertBefore(DRAG.el,c); DRAG.moved=true; break; } } });
-function fDrop(){ if(!DRAG) return; var d=DRAG, ses=gSes(); DRAG=null; d.el.classList.remove('fdrag'); if(!d.moved) return;
-  var seen=[].slice.call(document.querySelectorAll('#favs a.card')).map(function(c){ return c.getAttribute('data-favc'); });
+/* v12-26e drag by the grip, with the library the apps admin uses (Sortable): the card is lifted, its neighbours slide out of its way.
+   The library is fetched only once there is something to drag (a favourite, or the admin's own apps); a visitor without favourites loads nothing more. */
+var SORTSRC='https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js', SORTASKED=false, DROPPED=0;
+function dragReady(){
+  if(!document.querySelector('#favs .fgrip, #priv .fgrip')) return;
+  if(!window.Sortable){ if(SORTASKED) return; SORTASKED=true; var sc=document.createElement('script'); sc.src=SORTSRC; sc.onload=dragReady; document.head.appendChild(sc); return; }
+  var opt=function(fn,move){ return {handle:'.fgrip',draggable:'a.card',animation:150,forceFallback:true,fallbackTolerance:3,ghostClass:'fghost',chosenClass:'fdrag',onMove:move,onEnd:function(ev){ DROPPED=Date.now(); if(ev.oldIndex!==ev.newIndex||ev.from!==ev.to) fn(ev); }}; };
+  var f=document.getElementById('favs'), p=document.getElementById('priv');
+  if(f&&!f._sort) f._sort=Sortable.create(f,opt(favDrop));
+  if(p&&!p._sort) p._sort=Sortable.create(p,opt(privDrop,function(ev){ return ev.related.getAttribute('data-aud')===ev.dragged.getAttribute('data-aud')&&!!ev.related.querySelector('.fgrip'); }));   /* a card stays in its own group */
+}
+function favDrop(){ var ses=gSes(), seen=[].slice.call(document.querySelectorAll('#favs a.card')).map(function(c){ return c.getAttribute('data-favc'); });
   FAVS=seen.concat(FAVS.filter(function(id){ return seen.indexOf(id)<0; })); fKeep(); paintGate();   /* one not drawn (not in sight for this account) keeps its mark, after the others */
   if(FSYNC&&ROLE&&ses&&ses.a) fOrder(ses.a); }
-document.addEventListener('pointerup',fDrop); document.addEventListener('pointercancel',fDrop);
-document.addEventListener('click',function(ev){ if(ev.target.closest&&ev.target.closest('.fgrip')){ ev.preventDefault(); ev.stopPropagation(); return; }
+/* his own apps: the cards in sight of the dragged card's group take, in their new order, the places those same cards had in the whole list
+   (so a drag under a category pill moves no app of another category). Each changed place is written; only the admin can. */
+function privDrop(ev){ var ses=gSes(), aud=ev.item.getAttribute('data-aud'); if(ROLE!=='admin'||!ses||!ses.a){ paintGate(); return; }
+  var rows=[].slice.call(document.querySelectorAll('#priv a.card[data-aud="'+aud+'"]')).map(function(c){ var id=c.getAttribute('data-priv'); return PRIV.filter(function(x){ return x.id===id; })[0]; }).filter(Boolean);
+  var at=rows.map(function(x){ return x.pos; }).sort(function(x,y){ return x-y; });
+  rows.forEach(function(x,i){ if(x.pos===at[i]) return; x.pos=at[i]; gCall('/rest/v1/apps_private?id=eq.'+encodeURIComponent(x.id),ses.a,{pos:at[i]},'PATCH').catch(function(){}); });
+  PRIV.sort(function(x,y){ return x.pos-y.pos; }); document.getElementById('priv').innerHTML=''; paintGate(); }
+document.addEventListener('click',function(ev){ var onCard=ev.target.closest&&ev.target.closest('#favs a.card, #priv a.card');
+  if((onCard&&Date.now()-DROPPED<350)||(ev.target.closest&&ev.target.closest('.fgrip'))){ ev.preventDefault(); ev.stopPropagation(); return; }   /* the release of a drag over a card, or a press on a grip, opens nothing */
   var st=ev.target.closest?ev.target.closest('.fav'):null; if(!st) return; ev.preventDefault(); ev.stopPropagation();
   var id=st.getAttribute('data-fav'), i=FAVS.indexOf(id), ses=gSes(); if(!IDOK.test(String(id))) return;
   if(i>=0) FAVS.splice(i,1); else FAVS.push(id); fKeep(); paintGate();
@@ -451,12 +461,14 @@ function paintGate(){
   mine.forEach(function(a){ if(a.cat){ if(cats.indexOf(a.cat)<0) cats.push(a.cat); } else bare=true; });
   if(ROLE&&CATF&&cats.indexOf(CATF)<0) CATF='';   /* a kept choice this account has no app for */
   var inCat=function(a){ return !CATF||a.cat===CATF; };
-  var h=PUB.map(privCard).join(''), op=mine.filter(function(a){return a.aud==='op'&&inCat(a);}), me=mine.filter(function(a){return a.aud==='me'&&inCat(a);});
+  var card=function(a){ return privCard(a,ROLE==='admin'); };   /* the admin orders his apps here by their grip; an operator sees the order */
+  var h=PUB.map(function(a){ return privCard(a); }).join(''), op=mine.filter(function(a){return a.aud==='op'&&inCat(a);}), me=mine.filter(function(a){return a.aud==='me'&&inCat(a);});
   if(ROLE&&cats.length+(bare?1:0)>=2) h+='<div class="catrow">'+[''].concat(cats).map(function(c){ return '<span class="catp'+(c===CATF?' on':'')+'" data-cat="'+esc(c)+'">'+(c?esc(c):'<span class="tr">Tümü</span><span class="en">All</span>')+'</span>'; }).join('')+'</div>';
-  if(ROLE==='admin'){ if(op.length) h+=privLab('operatör de görür','operators see these too')+op.map(privCard).join(''); if(me.length) h+=privLab('yalnız sen','only you')+me.map(privCard).join(''); }
-  else if(ROLE==='operator'&&op.length) h+=privLab('ekip','team')+op.map(privCard).join('');
+  if(ROLE==='admin'){ if(op.length) h+=privLab('operatör de görür','operators see these too')+op.map(card).join(''); if(me.length) h+=privLab('yalnız sen','only you')+me.map(card).join(''); }
+  else if(ROLE==='operator'&&op.length) h+=privLab('ekip','team')+op.map(card).join('');
   var box=document.getElementById('priv'); if(box&&box.innerHTML!==h) box.innerHTML=h;
   paintFavs(PUB.concat(mine));
+  dragReady();
   var who=document.getElementById('who'), gate=document.getElementById('gate'); if(!who||!gate) return;
   who.style.display=ROLE?'':'none';
   who.innerHTML=ROLE?(esc(MAIL.split('@')[0])+' &middot; '+(ROLE==='admin'?'admin':'<span class="tr">operatör</span><span class="en">operator</span>')):'';
