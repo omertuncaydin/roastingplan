@@ -83,6 +83,7 @@ a.card{position:relative}
 a.card.fdrag{border-color:var(--terra);box-shadow:0 8px 20px rgba(90,70,40,.25)}
 a.card.fdrag .fgrip{cursor:grabbing}
 a.card.fghost{opacity:.35}
+a.card.fnew{border-color:var(--terra);background:var(--terraSoft)}   /* the favourite that has just landed */
 a.card.sortable-fallback{background:var(--card)!important;opacity:1!important}   /* the lifted card is solid, so the place it left does not show through it */
 .catrow{display:flex;gap:7px;flex-wrap:wrap;margin:22px 0 0}
 .catp{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:700;color:var(--soft);cursor:pointer;display:inline-flex;align-items:center}
@@ -263,7 +264,7 @@ body.align-title .faceq,body.align-all .faceq{text-align:center}
       <span class="en">You can use our apps free of charge for your scientific research.</span>
     </div>
     <div class="pills">
-      <span class="hpill" id="ver">v2026-12-26e</span>
+      <span class="hpill" id="ver">v2026-12-26f</span>
       <span class="hpill chip" onclick="location.href=location.pathname+'?v='+Date.now()"><span class="tr">Yenile</span><span class="en">Refresh</span></span>
       <span class="hpill chip" id="langBtn" onclick="setLang(document.body.classList.contains('lang-en')?'tr':'en')">EN</span>
       <span class="hpill" id="who" style="display:none"></span>
@@ -422,6 +423,11 @@ function paintFavs(mine){
   if(h) h='<div class="privlab" style="margin-top:0"><span class="tr">favoriler</span><span class="en">favourites</span></div>'+h+'<div class="divider"></div>';
   if(box.innerHTML!==h) box.innerHTML=h;
 }
+/* v12-26f a card that has just been starred: if its place among the favourites is out of sight, the page goes there; it is marked for a moment */
+function favShow(id){ var c=document.querySelector('#favs [data-favc="'+id+'"]'); if(!c) return; var r=c.getBoundingClientRect(), calm=false;
+  try{ calm=window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+  if(r.top<0||r.bottom>(window.innerHeight||document.documentElement.clientHeight)){ try{ c.scrollIntoView({behavior:calm?'auto':'smooth',block:'center'}); }catch(e){ c.scrollIntoView(); } }
+  c.classList.add('fnew'); setTimeout(function(){ c.classList.remove('fnew'); },1800); }
 /* the order as it stands, sent up in one go */
 function fOrder(tok){ var t=Date.now(), m=MAIL.toLowerCase(); return fetch(SB+'/rest/v1/apps_favs?on_conflict=email,app_id',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+tok,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify(FAVS.map(function(id,i){ return {email:m,app_id:id,pos:t+i}; }))}).catch(function(){}); }
 /* v12-26e drag by the grip, with the library the apps admin uses (Sortable): the card is lifted, its neighbours slide out of its way.
@@ -449,7 +455,7 @@ document.addEventListener('click',function(ev){ var onCard=ev.target.closest&&ev
   if((onCard&&Date.now()-DROPPED<350)||(ev.target.closest&&ev.target.closest('.fgrip'))){ ev.preventDefault(); ev.stopPropagation(); return; }   /* the release of a drag over a card, or a press on a grip, opens nothing */
   var st=ev.target.closest?ev.target.closest('.fav'):null; if(!st) return; ev.preventDefault(); ev.stopPropagation();
   var id=st.getAttribute('data-fav'), i=FAVS.indexOf(id), ses=gSes(); if(!IDOK.test(String(id))) return;
-  if(i>=0) FAVS.splice(i,1); else FAVS.push(id); fKeep(); paintGate();
+  if(i>=0) FAVS.splice(i,1); else FAVS.push(id); fKeep(); paintGate(); if(i<0) favShow(id);
   if(FSYNC&&ROLE&&ses&&ses.a){ if(i>=0) gCall('/rest/v1/apps_favs?email=eq.'+encodeURIComponent(MAIL.toLowerCase())+'&app_id=eq.'+id,ses.a,null,'DELETE').catch(function(){}); else fPut(id,ses.a); } },true);
 function privLab(tr,en){ return '<div class="privlab"><span class="tr">'+tr+'</span><span class="en">'+en+'</span></div>'; }
 function paintGate(){
