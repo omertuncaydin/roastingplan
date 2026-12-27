@@ -266,7 +266,7 @@ body.align-title .faceq,body.align-all .faceq{text-align:center}
       <span class="en">You can use our apps free of charge for your scientific research.</span>
     </div>
     <div class="pills">
-      <span class="hpill" id="ver">v2026-12-26h</span>
+      <span class="hpill" id="ver">v2026-12-27a</span>
       <span class="hpill chip" onclick="location.href=location.pathname+'?v='+Date.now()"><span class="tr">Yenile</span><span class="en">Refresh</span></span>
       <span class="hpill chip" id="langBtn" onclick="setLang(document.body.classList.contains('lang-en')?'tr':'en')">EN</span>
       <span class="hpill" id="who" style="display:none"></span>
@@ -424,6 +424,22 @@ function paintFavs(mine){
   if(h) h='<div class="privlab" style="margin-top:0"><span class="tr">favoriler</span><span class="en">favourites</span></div>'+h+'<div class="divider"></div>';
   if(box.innerHTML!==h) box.innerHTML=h;
 }
+/* v12-27a the arrow, the same for everyone. On a desktop (a mouse, a wide window) the app opens in a window of its own, without tabs,
+   sized to the screen and free to move and resize; the arrow of the same card pressed again brings that window back instead of opening a second one
+   (for the apps on coffeenutz.net; a page elsewhere gets a fresh window that knows nothing of this page). On a phone or a tablet, and when the page
+   runs from a home screen, the app opens in a new tab. */
+function openApp(u,id){ var desk=false, own=false;
+  try{ desk=window.matchMedia('(hover: hover) and (pointer: fine)').matches&&window.innerWidth>=900&&!window.matchMedia('(display-mode: standalone)').matches&&!navigator.standalone; }catch(e){}
+  try{ own=/(^|\.)coffeenutz\.net$/.test(new URL(u,location.href).hostname); }catch(e){}
+  try{
+    if(desk){ var sw=screen.availWidth||1280, sh=screen.availHeight||800, w=Math.max(480,Math.min(1180,sw-120)), h=Math.max(480,Math.min(880,sh-80)),
+        l=Math.max(0,Math.round((screen.availLeft||0)+(sw-w)/2)), t=Math.max(0,Math.round((screen.availTop||0)+(sh-h)/2));
+      var win=window.open(u,(own&&IDOK.test(id))?('cnapp-'+id):'_blank','popup=yes,width='+w+',height='+h+',left='+l+',top='+t+(own?'':',noopener'));
+      try{ if(win&&win.focus) win.focus(); }catch(e){}
+      return; }
+    window.open(u,'_blank','noopener');
+  }catch(e){ location.href=u; }
+}
 /* v12-26f a card that has just been starred: if its place among the favourites is out of sight, the page goes there; it is marked for a moment */
 function favShow(id){ var c=document.querySelector('#favs [data-favc="'+id+'"]'); if(!c) return; var r=c.getBoundingClientRect(), calm=false;
   try{ calm=window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
@@ -456,7 +472,7 @@ document.addEventListener('click',function(ev){ var onCard=ev.target.closest&&ev
   if((onCard&&Date.now()-DROPPED<350)||(ev.target.closest&&ev.target.closest('.fgrip'))){ ev.preventDefault(); ev.stopPropagation(); return; }   /* the release of a drag over a card, or a press on a grip, opens nothing */
   /* v12-26h the arrow of a card opens its app in a new tab; a press anywhere else on the card opens it here, as before */
   var ar=ev.target.closest?ev.target.closest('.arw'):null, ac=ar&&ar.closest('a.card'), to=ac&&ac.getAttribute('href');
-  if(to){ ev.preventDefault(); ev.stopPropagation(); try{ window.open(ac.href,'_blank','noopener'); }catch(e){ location.href=ac.href; } return; }
+  if(to){ ev.preventDefault(); ev.stopPropagation(); openApp(ac.href,ac.getAttribute('data-app')||ac.getAttribute('data-priv')||ac.getAttribute('data-favc')||''); return; }
   var st=ev.target.closest?ev.target.closest('.fav'):null; if(!st) return; ev.preventDefault(); ev.stopPropagation();
   var id=st.getAttribute('data-fav'), i=FAVS.indexOf(id), ses=gSes(); if(!IDOK.test(String(id))) return;
   if(i>=0) FAVS.splice(i,1); else FAVS.push(id); fKeep(); paintGate(); if(i<0) favShow(id);
