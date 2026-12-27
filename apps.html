@@ -72,6 +72,22 @@ a.card.soon:hover{border-color:var(--line)}
 .foot a{color:var(--terra);text-decoration:none;font-weight:600}
 .free{margin-top:14px;font-size:12.5px;color:var(--ink)}
 .apphidden{display:none!important}
+/* v12-27b colours: a coloured card keeps a stripe at its left and a light ground of that colour; the colour mode adds a row of colours to each card */
+a.card.ck-terra{background:#f6e4da;border-color:#c96f4a;box-shadow:inset 5px 0 0 #c96f4a,0 2px 0 rgba(90,70,40,.06)}
+a.card.ck-sage{background:#e6efe3;border-color:#7d9b82;box-shadow:inset 5px 0 0 #7d9b82,0 2px 0 rgba(90,70,40,.06)}
+a.card.ck-butter{background:#f8efd6;border-color:#d2a53a;box-shadow:inset 5px 0 0 #d2a53a,0 2px 0 rgba(90,70,40,.06)}
+a.card.ck-sky{background:#e3eef5;border-color:#6fa3c7;box-shadow:inset 5px 0 0 #6fa3c7,0 2px 0 rgba(90,70,40,.06)}
+a.card.ck-plum{background:#f0e2ed;border-color:#9a5b8f;box-shadow:inset 5px 0 0 #9a5b8f,0 2px 0 rgba(90,70,40,.06)}
+.colrow{display:flex;gap:9px;align-items:center;margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);cursor:default}
+.coldot{width:26px;height:26px;border-radius:50%;flex:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;font-size:12px;font-weight:400;color:var(--soft)}
+.coldot.none{border:1.5px solid var(--line);background:var(--card)}
+.coldot.on{box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--ink)}
+.cd-terra{background:#c96f4a}
+.cd-sage{background:#7d9b82}
+.cd-butter{background:#d2a53a}
+.cd-sky{background:#6fa3c7}
+.cd-plum{background:#9a5b8f}
+#colBtn.on{background:var(--terra);color:#fff}
 .favgone{display:none!important}   /* v12-26g: a card that stands among the favourites is not shown a second time in the list */
 .audhidden{display:none!important}   /* v12-26a: a card whose audience is not this visitor */
 .privlab{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--soft);font-weight:700;margin:22px 4px 10px;display:flex;align-items:center;gap:10px}
@@ -266,11 +282,12 @@ body.align-title .faceq,body.align-all .faceq{text-align:center}
       <span class="en">You can use our apps free of charge for your scientific research.</span>
     </div>
     <div class="pills">
-      <span class="hpill" id="ver">v2026-12-27a</span>
+      <span class="hpill" id="ver">v2026-12-27b</span>
       <span class="hpill chip" onclick="location.href=location.pathname+'?v='+Date.now()"><span class="tr">Yenile</span><span class="en">Refresh</span></span>
       <span class="hpill chip" id="langBtn" onclick="setLang(document.body.classList.contains('lang-en')?'tr':'en')">EN</span>
       <span class="hpill" id="who" style="display:none"></span>
       <span class="hpill chip" id="gate"><span class="tr">giriş</span><span class="en">log in</span></span>
+      <span class="hpill chip" id="colBtn"><span class="tr">renkler</span><span class="en">colours</span></span>
     </div>
   </div>
 </div>
@@ -424,6 +441,30 @@ function paintFavs(mine){
   if(h) h='<div class="privlab" style="margin-top:0"><span class="tr">favoriler</span><span class="en">favourites</span></div>'+h+'<div class="divider"></div>';
   if(box.innerHTML!==h) box.innerHTML=h;
 }
+/* v12-27b colours: anyone gives a card one of five colours, or none. The pill "renkler" at the foot opens the colour mode; a press on a colour
+   of a card sets it. Kept like the favourites: a visitor's in this browser, a signed-in account's per account (in this browser always, and in the
+   database, apps_colors, once that table is there). */
+var CKEYS=['terra','sage','butter','sky','plum'], COLS={}, CSYNC=false, COLMODE=false;
+function cKey(){ return 'cnAppsCol:'+MAIL.toLowerCase(); }
+function cLocal(){ var r={}; try{ var o=JSON.parse(localStorage.getItem(cKey())||'{}'); if(o&&typeof o==='object') Object.keys(o).forEach(function(k){ if(IDOK.test(k)&&CKEYS.indexOf(o[k])>=0) r[k]=o[k]; }); }catch(e){} return r; }
+function cKeep(){ try{ localStorage.setItem(cKey(),JSON.stringify(COLS)); }catch(e){} }
+function cardId(c){ return c.getAttribute('data-app')||c.getAttribute('data-priv')||c.getAttribute('data-favc')||''; }
+function cPut(id,k,tok){ return fetch(SB+'/rest/v1/apps_colors?on_conflict=email,app_id',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+tok,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({email:MAIL.toLowerCase(),app_id:id,color:k})}).catch(function(){}); }
+function cRead(s){ COLS=cLocal(); CSYNC=false;
+  return gCall('/rest/v1/apps_colors?select=app_id,color',s.a).then(function(r){ return r.ok?r.json():null; }).then(function(l){ if(!Array.isArray(l)) return; CSYNC=true; var loc=Object.keys(COLS);
+    if(!l.length&&loc.length){ loc.forEach(function(id){ cPut(id,COLS[id],s.a); }); return; }   /* set before the table was there: sent up once */
+    COLS={}; l.forEach(function(x){ if(x&&IDOK.test(String(x.app_id))&&CKEYS.indexOf(x.color)>=0) COLS[x.app_id]=x.color; }); cKeep(); }).catch(function(){});
+}
+function paintCols(){
+  document.body.classList.toggle('colmode',COLMODE);
+  [].slice.call(document.querySelectorAll('a.card')).forEach(function(c){ var id=cardId(c), k=COLS[id], row=c.querySelector('.colrow');
+    CKEYS.forEach(function(x){ c.classList.toggle('ck-'+x,k===x); });
+    if(!COLMODE||!IDOK.test(id)){ if(row) row.parentNode.removeChild(row); return; }
+    var h='<span class="coldot none'+(k?'':' on')+'" data-col="">&#10005;</span>'+CKEYS.map(function(x){ return '<span class="coldot cd-'+x+(k===x?' on':'')+'" data-col="'+x+'"></span>'; }).join('');
+    if(!row){ row=document.createElement('div'); row.className='colrow'; c.appendChild(row); } if(row.innerHTML!==h) row.innerHTML=h; });
+  var b=document.getElementById('colBtn'); if(b){ b.classList.toggle('on',COLMODE); b.innerHTML=COLMODE?'<span class="tr">bitti</span><span class="en">done</span>':'<span class="tr">renkler</span><span class="en">colours</span>'; }
+}
+document.getElementById('colBtn').onclick=function(){ COLMODE=!COLMODE; paintGate(); };
 /* v12-27a the arrow, the same for everyone. On a desktop (a mouse, a wide window) the app opens in a window of its own, without tabs,
    sized to the screen and free to move and resize; the arrow of the same card pressed again brings that window back instead of opening a second one
    (for the apps on coffeenutz.net; a page elsewhere gets a fresh window that knows nothing of this page). On a phone or a tablet, and when the page
@@ -470,6 +511,12 @@ function privDrop(ev){ var ses=gSes(), aud=ev.item.getAttribute('data-aud'); if(
   PRIV.sort(function(x,y){ return x.pos-y.pos; }); document.getElementById('priv').innerHTML=''; paintGate(); }
 document.addEventListener('click',function(ev){ var onCard=ev.target.closest&&ev.target.closest('#favs a.card, #priv a.card');
   if((onCard&&Date.now()-DROPPED<350)||(ev.target.closest&&ev.target.closest('.fgrip'))){ ev.preventDefault(); ev.stopPropagation(); return; }   /* the release of a drag over a card, or a press on a grip, opens nothing */
+  /* v12-27b a press on a colour of a card sets it; a press between the colours opens nothing */
+  var crow=ev.target.closest?ev.target.closest('.colrow'):null;
+  if(crow){ ev.preventDefault(); ev.stopPropagation(); var dot=ev.target.closest('.coldot'), cc=crow.closest('a.card'), cid=cc?cardId(cc):'', s2=gSes(); if(!dot||!IDOK.test(cid)) return;
+    var ck=dot.getAttribute('data-col'); if(CKEYS.indexOf(ck)>=0) COLS[cid]=ck; else delete COLS[cid]; cKeep(); paintGate();
+    if(CSYNC&&ROLE&&s2&&s2.a){ if(COLS[cid]) cPut(cid,COLS[cid],s2.a); else gCall('/rest/v1/apps_colors?email=eq.'+encodeURIComponent(MAIL.toLowerCase())+'&app_id=eq.'+cid,s2.a,null,'DELETE').catch(function(){}); }
+    return; }
   /* v12-26h the arrow of a card opens its app in a new tab; a press anywhere else on the card opens it here, as before */
   var ar=ev.target.closest?ev.target.closest('.arw'):null, ac=ar&&ar.closest('a.card'), to=ac&&ac.getAttribute('href');
   if(to){ ev.preventDefault(); ev.stopPropagation(); openApp(ac.href,ac.getAttribute('data-app')||ac.getAttribute('data-priv')||ac.getAttribute('data-favc')||''); return; }
@@ -495,6 +542,7 @@ function paintGate(){
   else if(ROLE==='operator'&&op.length) h+=privLab('ekip','team')+op.map(card).join('');
   var box=document.getElementById('priv'); if(box&&box.innerHTML!==h) box.innerHTML=h;
   paintFavs(PUB.concat(mine));
+  paintCols();
   dragReady();
   var who=document.getElementById('who'), gate=document.getElementById('gate'); if(!who||!gate) return;
   who.style.display=ROLE?'':'none';
@@ -509,9 +557,9 @@ function gEnter(s){
     return r.json().then(function(role){ if(role!=='admin'&&role!=='operator') return 'none';
       var Q='/rest/v1/apps_private?order=pos.asc,nm.asc&select=id,nm,nm_en,d,d_en,href,aud,pos';
       return gCall(Q+',cat',s.a).then(function(q){ return q.ok?q:gCall(Q,s.a); }).then(function(q){ return q.ok?q.json():[]; }).then(function(rows){
-        ROLE=role; MAIL=s.m||''; PRIV=Array.isArray(rows)?rows:[]; FAVS=fLocal(); paintGate(); return fRead(s).then(function(){ paintGate(); return ''; }); }); }); }).catch(function(){ return 'net'; });
+        ROLE=role; MAIL=s.m||''; PRIV=Array.isArray(rows)?rows:[]; FAVS=fLocal(); COLS=cLocal(); paintGate(); return fRead(s).then(function(){ return cRead(s); }).then(function(){ paintGate(); return ''; }); }); }); }).catch(function(){ return 'net'; });
 }
-function gOut(){ var s=gSes(); if(s&&s.a){ try{ gCall('/auth/v1/logout',s.a,{}).catch(function(){}); }catch(e){} } gKeep(null); ROLE=null; MAIL=''; PRIV=[]; FSYNC=false; FAVS=fLocal(); paintGate(); }   /* back to the favourites of this browser's visitor */
+function gOut(){ var s=gSes(); if(s&&s.a){ try{ gCall('/auth/v1/logout',s.a,{}).catch(function(){}); }catch(e){} } gKeep(null); ROLE=null; MAIL=''; PRIV=[]; FSYNC=false; CSYNC=false; FAVS=fLocal(); COLS=cLocal(); paintGate(); }   /* back to the favourites of this browser's visitor */
 function gOpen(on){ var sh=document.getElementById('gateSheet'); sh.style.display=on?'block':'none'; gMsg('');
   if(on){ var en=document.body.classList.contains('lang-en'); document.getElementById('gMail').placeholder=en?'e-mail':'e-posta'; document.getElementById('gPass').placeholder=en?'password':'şifre';
     document.getElementById('gPass').value=''; try{ document.getElementById('gMail').focus(); }catch(e){} } }
@@ -529,7 +577,7 @@ document.getElementById('gForm').onsubmit=function(ev){ ev.preventDefault(); var
       return r.json().then(function(j){ var s=gKeep(j); document.getElementById('gPass').value=''; return gEnter(s).then(done); }); })
     .catch(function(){ done('net'); });
   return false; };
-FAVS=fLocal(); paintGate();
+FAVS=fLocal(); COLS=cLocal(); paintGate();
 /* a kept sign-in: renewed when it is about to run out; given up silently when it cannot be */
 (function(){ var s=gSes(); if(!s||!s.a) return;
   var go=function(s){ gEnter(s).then(function(why){ if(why==='none'||why==='old') gKeep(null); }); };
