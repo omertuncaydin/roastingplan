@@ -103,6 +103,9 @@
   td.kg.roasted.drift::after{content:" ⚠";font-size:11px}
   tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:none;padding-top:13px}
   .actions{display:none;gap:10px;align-items:stretch}
+  /* v12-28a: signed in and no plan on the screen yet: History alone shows, so a saved day can be loaded on a device that never had a plan */
+  .actions.preplan{display:flex}
+  .actions.preplan>*:not(#hist){display:none!important}
   button.cardbtn{border:1px solid var(--line);border-radius:10px;padding:10px 16px;background:var(--panel);
     color:var(--ink);font-size:14px;font-weight:600;cursor:pointer;min-width:96px;line-height:1.2;
     display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:.15s}
@@ -130,7 +133,7 @@
   <div id="planApp" style="display:none">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h1 style="margin-right:auto">Roast Planner</h1><span id="acctWrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end"><span id="acctChip" class="sub" style="margin:0;font-size:12px"></span><button id="acctBtn" class="ghost" style="padding:6px 14px;border-radius:999px;font-size:13px">Giriş yap</button><a id="hqLink" href="/hq" target="_blank" rel="noopener" style="display:none;padding:6px 14px;border-radius:999px;font-size:13px;border:1px solid var(--line);color:var(--muted);text-decoration:none" title="Kavurma günü paneli · gauges">HQ Panel</a><button id="refreshChip" class="ghost" style="padding:6px 14px;border-radius:999px;font-size:13px" title="Buluttaki reçeteleri çeker, tabloyu yeniler — plan ve girdiğin değerler yerinde kalır (sayfa yenilenmez) · pulls the cloud recipes, keeps your edits">&#8635; Refresh</button></span></div>
   <div id="acctForm" style="display:none;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 2px"><input id="acctEmail" type="email" autocomplete="username" placeholder="e-posta" style="background:#15100b;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 10px;font-size:13px;width:22ch"><input id="acctPass" type="password" autocomplete="current-password" placeholder="şifre" style="background:#15100b;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 10px;font-size:13px;width:16ch"><button id="acctGo" style="padding:7px 14px">Gir</button><span id="acctMsg" class="sub" style="margin:0;font-size:12px">Guide hesabınla · same account as the Guide</span></div>
-  <div class="sub">Drag & drop your Shopify <code>orders_export.csv</code>. Only the next-roast-date pre-order lines are included. <span style="opacity:.5">v2026-09-30a</span></div>
+  <div class="sub">Drag & drop your Shopify <code>orders_export.csv</code>. Only the next-roast-date pre-order lines are included. <span style="opacity:.5">v2026-12-28a</span></div>
   <div id="presRow" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;margin:-6px 0 16px;font-size:12px;color:var(--muted)">
     <span style="white-space:nowrap">Bu bilgisayar: <input id="presName" style="background:#15100b;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:3px 8px;font-size:12px;width:14ch" title="Bu bilgisayarın adı, diğer bilgisayarlara böyle görünür · this computer's name, shown to the other computers"></span>
     <span id="viewChip" style="display:none;border:1px solid var(--accent2);color:var(--accent2);border-radius:999px;padding:3px 12px;font-weight:600"></span>
@@ -475,6 +478,7 @@ function render(){
   document.getElementById("summary").style.display="flex";
   document.getElementById("tbl").style.display="table";
   document.getElementById("actions").style.display="flex";
+  document.getElementById("actions").classList.remove("preplan");
 }
 
 function renderParent(tbody,it){
@@ -856,7 +860,8 @@ function acctPaint(){ const c=document.getElementById('acctChip'), b=document.ge
   if(ACCT){ c.textContent='👤 '+(ACCT.email||'giriş var'); b.textContent='Çıkış'; document.getElementById('acctForm').style.display='none'; }
   else { c.textContent='giriş yok · reçeteler '+recSrcLabel(); b.textContent='Giriş yap'; }
   r.style.display=(ACCT&&RECOWNER)?'':'none';
-  const hq=document.getElementById('hqLink'); if(hq) hq.style.display=(ACCT&&RECOWNER)?'':'none'; }
+  const hq=document.getElementById('hqLink'); if(hq) hq.style.display=(ACCT&&RECOWNER)?'':'none';
+  const ac=document.getElementById('actions'); if(ac) ac.classList.toggle('preplan', !!ACCT&&ac.style.display!=='flex'); }
 async function acctRefresh(){ ACCT=await planUser(); if(!ACCT) RECOWNER=false; acctPaint(); }
 async function acctSignIn(){ const e=document.getElementById('acctEmail').value.trim(), p=document.getElementById('acctPass').value, m=document.getElementById('acctMsg'); if(!e||!p){ m.textContent='e-posta ve şifre'; return; }
   m.textContent='…'; try{ const {error}=await sbp.auth.signInWithPassword({email:e,password:p}); if(error){ m.textContent='Olmadı: '+error.message; return; } document.getElementById('acctPass').value=''; m.textContent='Guide hesabınla · same account as the Guide'; await acctRefresh(); await recipesLoad(); if(DATA.length) render(); }catch(x){ m.textContent='Hata: '+x.message; } }
