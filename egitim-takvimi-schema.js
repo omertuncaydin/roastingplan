@@ -1,6 +1,6 @@
-// CoffeeNutz egitim-takvimi-schema.js  v2026-11-28a
+// CoffeeNutz egitim-takvimi-schema.js  v2026-12-31a
 // Sync-free Course + CourseInstance JSON-LD for coffeenutz.net. Three modes, decided by the URL:
-//   /pages/sca-egitim-takvimi      -> ItemList of all 9 SCA courses with their live cohorts
+//   /pages/sca-egitim-takvimi      -> ItemList of all 10 SCA courses with their live cohorts
 //   /products/<course handle>      -> that single Course with its live cohorts
 //   /pages/<landing handle>        -> language-specific landing page: fills the live next-cohort
 //                                     dates and prices into [data-cn] placeholders, then injects
@@ -16,6 +16,7 @@
 // deep-link to their variant (?variant=id).
 // Replaces: the May-2026 ItemList block and the per-product Course blocks in theme.liquid.
 // v2026-11-28a: SCA Brewing F+I and SCA Brewing Pro added (courses 8 and 9).
+// v2026-12-31a: SCA CTechP Water Foundation added (course 10).
 //
 // Include from theme.liquid:
 //   {% if page.handle == 'sca-egitim-takvimi' or page.handle == 'sca-roasting-course-in-english-izmir' or template.name == 'product' %}
@@ -97,8 +98,15 @@
       credential: "SCA Coffee Skills Brewing Professional Digital Certificate",
       prereq: "SCA Coffee Skills Brewing Foundation + Intermediate",
     },
+    "SCA CTechP Water Foundation": {
+      handle: "sca-ctechp-water-preventive-maintenance-foundation", code: "SCA-CTECHP-WATER-F",
+      name: "SCA CTechP Water & Preventive Maintenance Foundation",
+      trName: "Su ve Önleyici Bakım Eğitimi (SCA CTechP: Foundation)",
+      description: "1 günlük SCA Coffee Technicians Program (CTechP) Water & Preventive Maintenance Foundation. Suyun temel özellikleri ve ölçümü, kireç ve korozyon, filtrasyon seçenekleri ve espresso makinesi ile değirmenlerde önleyici bakım rutinleri.",
+      credential: "SCA Coffee Technicians Program Water & Preventive Maintenance Foundation Digital Certificate",
+    },
   };
-  const ORDER = ["Q Grader Sertifikasyon", "SCA Barista F+I", "SCA Barista Pro", "SCA Sensory F+I", "SCA Sensory Pro", "SCA Roasting F+I", "SCA Roasting Pro", "SCA Brewing F+I", "SCA Brewing Pro"];
+  const ORDER = ["Q Grader Sertifikasyon", "SCA Barista F+I", "SCA Barista Pro", "SCA Sensory F+I", "SCA Sensory Pro", "SCA Roasting F+I", "SCA Roasting Pro", "SCA Brewing F+I", "SCA Brewing Pro", "SCA CTechP Water Foundation"];
 
   // Language-specific landing pages. Placeholders in the page HTML carry data-cn="..." and get filled live:
   //   next-fi / next-pro (EN date range), next-fi-ru / next-pro-ru (RU), price-fi / price-pro (TRY from Shopify),
@@ -352,7 +360,7 @@
       "@context": "https://schema.org",
       "@type": "ItemList",
       "name": "SCA Eğitim Takvimi, CoffeeNutz İzmir",
-      "description": "CoffeeNutz İzmir SCA Barista, Sensory Skills, Coffee Roasting, Brewing ve SCA Q Grader eğitim takvimi. Canlı takvim: yeni sınıflar açıldıkça burada görünür.",
+      "description": "CoffeeNutz İzmir SCA Barista, Sensory Skills, Coffee Roasting, Brewing, CTechP ve SCA Q Grader eğitim takvimi. Canlı takvim: yeni sınıflar açıldıkça burada görünür.",
       "url": PAGE,
       "itemListOrder": "https://schema.org/ItemListOrderAscending",
       "numberOfItems": ORDER.length,
